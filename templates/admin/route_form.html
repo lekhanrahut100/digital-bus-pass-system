@@ -1,0 +1,33 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import csrf, field with context %}
+{% block title %}{{ 'Edit Route' if route else 'Add Route' }}{% endblock %}
+{% block page_title %}{{ 'Edit Route ' ~ route.route_number if route else 'Add New Route' }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin.routes') }}">Routes</a> / {{ 'Edit' if route else 'New' }}{% endblock %}
+{% block content %}
+<form method="post" class="card-x needs-validation" novalidate style="max-width: 900px">
+  {{ csrf() }}
+  <div class="form-step"><span class="n"><i class="bi bi-signpost-split"></i></span><h5>Route details</h5></div>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">{{ field('route_number', 'Route number', f.get('route_number'), errors, icon='hash', required=True, placeholder='e.g. R-101', attrs='maxlength=20') }}</div>
+    <div class="col-md-4">{{ field('start_point', 'Starting point', f.get('start_point'), errors, icon='geo-alt', required=True, attrs='minlength=2 maxlength=120') }}</div>
+    <div class="col-md-4">{{ field('destination', 'Destination', f.get('destination'), errors, icon='flag', required=True, attrs='minlength=2 maxlength=120') }}</div>
+    <div class="col-md-8">{{ field('via', 'Via (major stops)', f.get('via'), errors, icon='signpost', placeholder='e.g. RPD Cross, Tilakwadi', attrs='maxlength=300') }}</div>
+    <div class="col-md-4">{{ field('distance_km', 'Distance (km)', f.get('distance_km'), errors, type='number', icon='rulers', attrs='min=0.1 step=0.1') }}</div>
+  </div>
+  <div class="form-step"><span class="n"><i class="bi bi-currency-rupee"></i></span><h5>Validity options &amp; fares</h5></div>
+  <p class="small text-muted">Leave a fare empty to not offer that validity on this route. At least one is required.</p>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">{{ field('fare_monthly', 'Monthly fare (₹)', f.get('fare_monthly'), errors, type='number', icon='calendar-month', attrs='min=1 step=0.01') }}</div>
+    <div class="col-md-4">{{ field('fare_quarterly', 'Quarterly fare (₹)', f.get('fare_quarterly'), errors, type='number', icon='calendar3', attrs='min=1 step=0.01') }}</div>
+    <div class="col-md-4">{{ field('fare_yearly', 'Yearly fare (₹)', f.get('fare_yearly'), errors, type='number', icon='calendar-check', attrs='min=1 step=0.01') }}</div>
+  </div>
+  <div class="form-check form-switch mb-4">
+    <input class="form-check-input" type="checkbox" role="switch" id="active" name="is_active" value="1" {{ 'checked' if f.get('is_active') }}>
+    <label class="form-check-label fw-semibold" for="active">Available for new applications</label>
+  </div>
+  <div class="d-flex justify-content-end gap-2">
+    <a href="{{ url_for('admin.routes') }}" class="btn btn-glass">Cancel</a>
+    <button class="btn btn-grad" data-loading-text="Saving…"><i class="bi bi-check2 me-1"></i>{{ 'Save Changes' if route else 'Add Route' }}</button>
+  </div>
+</form>
+{% endblock %}

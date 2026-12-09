@@ -1,0 +1,119 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Pay for {{ a.app_code }}{% endblock %}
+{% block page_title %}Complete Payment{% endblock %}
+{% block crumb %}<a href="{{ url_for('student.application_detail', app_id=a.id) }}">{{ a.app_code }}</a> / Payment{% endblock %}
+{% block content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-5">
+    <div class="card-x">
+      <h5 class="card-title mb-3">Order summary</h5>
+      <div class="pass-mini mb-3" data-tilt="8">
+        <div class="d-flex justify-content-between"><div><small>Application</small><b>{{ a.app_code }}</b></div><i class="bi bi-bus-front-fill fs-2"></i></div>
+        <div class="mt-3"><small>Route {{ a.route.route_number }}</small><b>{{ a.start_location }} → {{ a.destination }}</b></div>
+        <div class="d-flex justify-content-between mt-3"><div><small>Validity</small><b>{{ a.validity }}</b></div><div class="text-end"><small>Pass type</small><b>{{ a.pass_type }}</b></div></div>
+      </div>
+      <div class="kv" style="grid-template-columns: 1fr 1fr">
+        <div><small>Receipt no.</small><b>{{ payment.receipt_no }}</b></div>
+        <div><small>Student</small><b>{{ a.applicant_name }}</b></div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-4 mt-3" style="background:#f5f3ff">
+        <span class="fw-bold">Amount to pay</span><span class="fs-3 fw-800 text-gradient">{{ payment.amount|money }}</span>
+      </div>
+      <p class="small text-muted mt-3 mb-0"><i class="bi bi-lightning-charge-fill text-warning"></i> Your digital pass is generated automatically the moment the payment succeeds.</p>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    {% if mode == 'razorpay' %}
+    <div class="card-x text-center">
+      <div class="empty pb-2 pt-2"><div class="e-ic"><i class="bi bi-shield-lock-fill"></i></div>
+        <h4>Secure payment</h4>
+        <p>Pay with UPI, debit or credit card, net banking or wallet through Razorpay's secure checkout. Card and bank details go to Razorpay, never to this website.</p></div>
+      <button id="payBtn" type="button" class="btn btn-grad btn-lg w-100"><i class="bi bi-lock-fill me-2"></i>Pay {{ payment.amount|money }} securely</button>
+      <div class="d-flex justify-content-center gap-3 mt-3 text-muted small fw-semibold flex-wrap">
+        <span><i class="bi bi-phone"></i> UPI</span><span><i class="bi bi-credit-card"></i> Cards</span><span><i class="bi bi-bank"></i> Net banking</span><span><i class="bi bi-wallet2"></i> Wallets</span>
+      </div>
+      <a href="{{ url_for('student.application_detail', app_id=a.id) }}" class="btn btn-link mt-2">Pay later</a>
+    </div>
+
+    <form id="okForm" method="post" action="{{ url_for('student.verify_payment', pid=payment.id) }}" data-loader="Confirming your payment…" hidden>
+      {{ csrf() }}
+      <input type="hidden" name="razorpay_payment_id"><input type="hidden" name="razorpay_order_id"><input type="hidden" name="razorpay_signature">
+    </form>
+    <form id="failForm" method="post" action="{{ url_for('student.payment_failed', pid=payment.id) }}" hidden>
+      {{ csrf() }}<input type="hidden" name="reason">
+    </form>
+
+    {% else %}
+    <div class="card-x">
+      <div class="remarks mb-3" style="border-color:#d97706;background:#fffbeb">
+        <b><i class="bi bi-cone-striped me-1"></i>TEST MODE: no real money is charged.</b><br>
+        <small>Razorpay keys are not configured, so this simulated checkout is shown instead. Add your keys to accept real payments (see README).</small>
+      </div>
+      <form method="post" action="{{ url_for('student.test_payment', pid=payment.id) }}" data-loader="Processing payment…">
+        {{ csrf() }}
+        <label class="form-label">Choose a payment method (simulated)</label>
+        <div class="opt-grid mb-4">
+          {% for v, label, icon in [('upi','UPI','phone'),('card','Card','credit-card'),('netbanking','Net banking','bank'),('wallet','Wallet','wallet2')] %}
+          <div class="opt"><input type="radio" name="method" id="m-{{ v }}" value="{{ v }}" {{ 'checked' if loop.first }}>
+            <label for="m-{{ v }}"><i class="bi bi-{{ icon }} fs-5 text-primary"></i><b>{{ label }}</b></label></div>
+          {% endfor %}
+        </div>
+        <button name="outcome" value="success" class="btn btn-grad btn-lg w-100 mb-2" data-loading-text="Processing…"><i class="bi bi-check2-circle me-2"></i>Simulate successful payment · {{ payment.amount|money }}</button>
+        <button name="outcome" value="fail" class="btn btn-soft-danger w-100" formnovalidate><i class="bi bi-x-circle me-1"></i>Simulate failed payment</button>
+      </form>
+      <div class="text-center"><a href="{{ url_for('student.application_detail', app_id=a.id) }}" class="btn btn-link mt-2">Pay later</a></div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if mode == 'razorpay' %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  const okForm = document.getElementById("okForm"), failForm = document.getElementById("failForm");
+  let done = false;
+  function fail(reason) {
+    if (done) return; done = true;
+    failForm.reason.value = reason; failForm.submit();
+  }
+  if (!window.Razorpay) {
+    document.getElementById("payBtn").disabled = true;
+    showToast("Couldn't load the Razorpay checkout. Check your internet connection and reload the page.", "danger");
+    return;
+  }
+  const rzp = new Razorpay({
+    key: {{ key_id|tojson }},
+    amount: {{ amount_paise }},
+    currency: {{ payment.currency|tojson }},
+    name: "Digital Bus Pass",
+    description: {{ (a.validity ~ ' pass · Route ' ~ a.route.route_number)|tojson }},
+    order_id: {{ payment.provider_order_id|tojson }},
+    prefill: { name: {{ a.applicant_name|tojson }}, email: {{ a.student.email|tojson }}, contact: {{ a.student.mobile|tojson }} },
+    notes: { application: {{ a.app_code|tojson }}, receipt: {{ payment.receipt_no|tojson }} },
+    theme: { color: "#4f46e5" },
+    handler: function (r) {
+      done = true;
+      okForm.razorpay_payment_id.value = r.razorpay_payment_id;
+      okForm.razorpay_order_id.value = r.razorpay_order_id;
+      okForm.razorpay_signature.value = r.razorpay_signature;
+      document.querySelector(".page-loader").classList.add("show");
+      okForm.submit();
+    },
+    modal: { ondismiss: function () { fail("Payment window was closed before completing the payment."); } }
+  });
+  // Failures inside the checkout let the student retry there; record the last error only if they give up.
+  let lastError = "";
+  rzp.on("payment.failed", function (r) { lastError = (r.error && r.error.description) || "Payment failed."; });
+  const origFail = fail;
+  fail = function (reason) { origFail(lastError || reason); };
+  document.getElementById("payBtn").addEventListener("click", () => rzp.open());
+  rzp.open();
+})();
+</script>
+{% endif %}
+{% endblock %}

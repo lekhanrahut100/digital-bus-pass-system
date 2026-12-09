@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Digital Bus Pass System — apply, manage and access your student bus pass online.">
+  <title>{% block title %}Digital Bus Pass{% endblock %} · Digital Bus Pass System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%234f46e5'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>B</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  {# Flash messages become toasts #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  <div class="toast-stack" aria-live="polite">
+    {% for cat, msg in messages %}
+      {% set kind = cat if cat in ['success','danger','warning','info'] else 'info' %}
+      <div class="toast-x {{ kind }}" role="status">
+        <div class="t-ic"><i class="bi {{ {'success':'bi-check-circle-fill','danger':'bi-x-octagon-fill','warning':'bi-exclamation-triangle-fill','info':'bi-info-circle-fill'}[kind] }}"></i></div>
+        <div>{{ msg }}</div>
+        <button type="button" class="btn-close" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endwith %}
+
+  {% block body %}{% endblock %}
+
+  {# Global loading overlay #}
+  <div class="page-loader" aria-hidden="true">
+    <div><div class="loader-bus mx-auto"><i class="bi bi-bus-front-fill"></i></div><p>Loading…</p></div>
+  </div>
+
+  {# Global confirmation dialog #}
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-3 text-center">
+        <div class="modal-body">
+          <div class="confirm-ic"><i class="bi bi-question-lg"></i></div>
+          <h5 id="confirmTitle" class="mb-2">Are you sure?</h5>
+          <p id="confirmText" class="text-muted mb-0"></p>
+        </div>
+        <div class="modal-footer justify-content-center gap-2 pt-0">
+          <button type="button" class="btn btn-glass" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmOk">Yes, continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

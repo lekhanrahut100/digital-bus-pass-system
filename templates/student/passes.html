@@ -1,0 +1,50 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, empty with context %}
+{% block title %}My Bus Passes{% endblock %}
+{% block page_title %}My Bus Passes{% endblock %}
+{% block top_actions %}<a href="{{ url_for('student.apply') }}" class="btn btn-grad d-none d-sm-inline-flex"><i class="bi bi-plus-lg me-1"></i>Apply for New Pass</a>{% endblock %}
+{% block content %}
+<h5 class="mb-3">Active Passes</h5>
+{% if active %}
+<div class="row g-4 mb-5">
+  {% for p in active %}
+  {% set a = p.application %}
+  <div class="col-md-6 col-xl-4">
+    <div class="pass-mini h-100" data-tilt="8">
+      <div class="d-flex justify-content-between align-items-start"><div><small>Pass ID</small><b class="fs-5">{{ p.pass_code }}</b></div><span class="badge bg-white text-success rounded-pill">● ACTIVE</span></div>
+      <div class="mt-3"><small>Route {{ p.route.route_number }}</small><b>{{ a.start_location }} → {{ a.destination }}</b></div>
+      <div class="d-flex justify-content-between mt-3">
+        <div><small>Issued</small><b>{{ p.issue_date|dt }}</b></div>
+        <div class="text-end"><small>Expires</small><b>{{ p.expiry_date|dt }}</b></div>
+      </div>
+      <div class="progress mt-3" role="progressbar" aria-label="Validity remaining" aria-valuenow="{{ p.progress_pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ p.progress_pct }}%"></div></div>
+      <small class="mt-1">{{ p.days_left }} day{{ 's' if p.days_left != 1 }} remaining{% if p.days_left <= 7 %} · renew soon!{% endif %}</small>
+      <div class="d-flex gap-2 mt-3">
+        <a href="{{ url_for('student.view_pass', code=p.pass_code) }}" class="btn btn-light btn-sm flex-fill fw-bold text-primary"><i class="bi bi-eye me-1"></i>View Pass</a>
+        <a href="{{ url_for('student.pass_pdf', code=p.pass_code) }}" class="btn btn-outline-light btn-sm flex-fill"><i class="bi bi-download me-1"></i>Download PDF</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="card-x mb-5">{{ empty('qr-code', 'No active bus pass', 'Apply for a pass — once the admin approves it, your digital pass will appear here instantly.', url_for('student.apply'), 'Apply for a New Pass') }}</div>
+{% endif %}
+
+<h5 class="mb-3">Previous &amp; Expired Passes</h5>
+<div class="card-x">
+  {% if previous %}
+  <div class="table-responsive"><table class="table-x">
+    <thead><tr><th>Pass ID</th><th>Route</th><th>Issued</th><th>Expired / Expires</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for p in previous %}
+      <tr><td><b>{{ p.pass_code }}</b></td><td>{{ p.route.route_number }}<small class="d-block text-muted">{{ p.application.start_location }} → {{ p.application.destination }}</small></td>
+        <td>{{ p.issue_date|dt }}</td><td>{{ p.expiry_date|dt }}</td><td>{{ status(p.effective_status) }}</td>
+        <td class="text-end"><a href="{{ url_for('student.view_pass', code=p.pass_code) }}" class="btn btn-soft btn-sm">View</a></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {{ empty('archive', 'No previous passes', 'Expired, suspended or cancelled passes will be listed here for your records.') }}
+  {% endif %}
+</div>
+{% endblock %}

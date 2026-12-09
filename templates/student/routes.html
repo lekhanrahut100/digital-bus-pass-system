@@ -1,0 +1,39 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import empty with context %}
+{% block title %}Routes & Fares{% endblock %}
+{% block page_title %}Routes &amp; Fares{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <p class="text-muted mb-0">Pick the route you travel on. Each route shows the validity options and fares on offer.</p>
+  <form class="filter-bar" method="get">
+    <div class="input-icon"><i class="bi bi-search"></i><input name="q" value="{{ q }}" class="form-control" placeholder="Search stop or route no." aria-label="Search routes"></div>
+    <button class="btn btn-soft">Search</button>
+    {% if q %}<a href="{{ url_for('student.routes') }}" class="btn btn-glass">Clear</a>{% endif %}
+  </form>
+</div>
+{% if routes %}
+<div class="row g-4">
+  {% for r in routes %}
+  {% set fares = r.fares() %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card-x route-card hover-lift" data-tilt="5">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="chip"><i class="bi bi-bus-front"></i>{{ r.route_number }}</span>
+        {% if r.distance_km %}<small class="text-muted fw-bold">{{ '%g'|format(r.distance_km) }} km</small>{% endif %}
+      </div>
+      <div class="route-line"><span class="pt">{{ r.start_point }}</span><span class="ln"><i class="bi bi-bus-front-fill"></i></span><span class="pt text-end">{{ r.destination }}</span></div>
+      <p class="small text-muted mb-3">{% if r.via %}<i class="bi bi-signpost me-1"></i>Via {{ r.via }}{% else %}Direct route{% endif %}</p>
+      <div class="fare-grid mb-3">
+        {% for v in ['Monthly','Quarterly','Yearly'] %}
+        <div class="{{ '' if v in fares else 'na' }}"><small>{{ v }}</small><b>{{ fares[v]|money if v in fares else 'N/A' }}</b></div>
+        {% endfor %}
+      </div>
+      <a href="{{ url_for('student.apply', route=r.id) }}" class="btn btn-grad w-100">Apply on this route <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="card-x">{{ empty('signpost-split', 'No routes found', 'Try a different search term.' if q else 'No routes are available yet.', url_for('student.routes') if q else None, 'Show all routes') }}</div>
+{% endif %}
+{% endblock %}

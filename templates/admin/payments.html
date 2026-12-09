@@ -1,0 +1,46 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status as badge, empty, pager with context %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for label, val, icon, cls in [('Collected', totals.get('Paid', 0), 'cash-stack', 'ic-green'),
+                                   ('Failed attempts', totals.get('Failed', 0), 'x-octagon-fill', 'ic-pink'),
+                                   ('Incomplete checkouts', totals.get('Created', 0), 'hourglass-split', 'ic-amber')] %}
+  <div class="col-md-4"><div class="card-x stat-card"><div class="s-ic {{ cls }}"><i class="bi bi-{{ icon }}"></i></div>
+    <div class="s-val">{{ val|money }}</div><div class="s-lbl">{{ label }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="card-x">
+  <form method="get" class="filter-bar mb-3">
+    <div class="input-icon flex-fill" style="min-width:220px"><i class="bi bi-search"></i><input name="q" value="{{ q }}" class="form-control" placeholder="Search receipt, transaction ID, application, student…" aria-label="Search payments"></div>
+    <select name="status" class="form-select w-auto" data-autosubmit aria-label="Status"><option value="">All statuses</option>
+      {% for v, l in [('Paid','Paid'),('Failed','Failed'),('Created','Incomplete')] %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}</select>
+    <select name="provider" class="form-select w-auto" data-autosubmit aria-label="Channel"><option value="">All channels</option>
+      {% for v, l in [('razorpay','Razorpay'),('counter','Counter'),('test','Test mode')] %}<option value="{{ v }}" {{ 'selected' if provider == v }}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-soft">Search</button>
+    {% if q or status or provider %}<a href="{{ url_for('admin.payments') }}" class="btn btn-glass">Reset</a>{% endif %}
+  </form>
+  {% if page.items %}
+  <div class="table-responsive"><table class="table-x">
+    <thead><tr><th>Receipt</th><th>Student</th><th>Application</th><th>Amount</th><th>Channel</th><th>Transaction ID</th><th>Date</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for p in page.items %}
+      {% set a = p.application %}
+      <tr data-href="{{ url_for('admin.application_detail', app_id=a.id) }}">
+        <td><b>{{ p.receipt_no }}</b></td>
+        <td><div class="cell-user"><div class="avatar">{{ p.student.initials }}</div><div><b>{{ a.applicant_name }}</b><small>{{ a.college_student_id }}</small></div></div></td>
+        <td>{{ a.app_code }}</td><td class="fw-bold">{{ p.amount|money }}</td>
+        <td>{{ p.provider_label }}{% if p.method %}<small class="d-block text-muted">{{ p.method|upper }}{% if p.recorder %} · by {{ p.recorder.name }}{% endif %}</small>{% endif %}</td>
+        <td><small class="text-muted">{{ p.provider_payment_id or p.provider_order_id or '—' }}</small></td>
+        <td>{{ (p.paid_at or p.created_at)|dt('%d %b %Y, %H:%M') }}</td>
+        <td>{{ badge('Paid' if p.status == 'Paid' else 'Failed' if p.status == 'Failed' else 'Incomplete') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ pager(page, 'admin.payments') }}
+  {% else %}
+    {{ empty('credit-card', 'No payments found', 'Try a different search.' if (q or status or provider) else 'Payments appear here once students pay for approved applications.') }}
+  {% endif %}
+</div>
+{% endblock %}

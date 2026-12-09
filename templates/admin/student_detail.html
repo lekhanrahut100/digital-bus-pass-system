@@ -1,0 +1,57 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, empty, csrf with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block page_title %}{{ s.name }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin.students') }}">Students</a> / Profile{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    <div class="card-x text-center">
+      <div class="avatar lg mx-auto mb-3" style="width:88px;height:88px;font-size:1.8rem;border-radius:26px">{{ s.initials }}</div>
+      <h4 class="mb-0">{{ s.name }}</h4>
+      <p class="text-muted mb-2">{{ s.email }}</p>
+      <span class="badge-status {{ 'st-active' if s.is_active else 'st-expired' }}">{{ 'Active account' if s.is_active else 'Deactivated' }}</span>
+      <hr class="my-4">
+      <div class="kv text-start" style="grid-template-columns: 1fr">
+        <div><small>Mobile</small><b>{{ s.mobile }}</b></div>
+        <div><small>College</small><b>{{ s.college_name or '—' }}</b></div>
+        <div><small>Student ID</small><b>{{ s.college_student_id or '—' }}</b></div>
+        <div><small>Course</small><b>{{ s.course or '—' }} {{ ('· ' ~ s.year_of_study) if s.year_of_study }}</b></div>
+        <div><small>Gender / DOB</small><b>{{ s.gender or '—' }} / {{ s.dob|dt }}</b></div>
+        <div><small>Address</small><b>{{ s.address or '—' }}</b></div>
+        <div><small>Registered</small><b>{{ s.created_at|dt('%d %b %Y, %H:%M') }}</b></div>
+      </div>
+    </div>
+    <div class="card-x">
+      <h5 class="card-title mb-3">Manage account</h5>
+      <form method="post" action="{{ url_for('admin.student_toggle', sid=s.id) }}" class="mb-2" data-confirm="{{ s.name }} will {{ 'no longer be able to log in' if s.is_active else 'be able to log in again' }}." data-confirm-title="{{ 'Deactivate' if s.is_active else 'Activate' }} account?" data-confirm-btn="{{ 'Deactivate' if s.is_active else 'Activate' }}">
+        {{ csrf() }}<button class="btn w-100 {{ 'btn-soft' if s.is_active else 'btn-soft-success' }}"><i class="bi bi-{{ 'person-slash' if s.is_active else 'person-check' }} me-1"></i>{{ 'Deactivate account' if s.is_active else 'Activate account' }}</button></form>
+      <form method="post" action="{{ url_for('admin.student_delete', sid=s.id) }}" data-confirm="This permanently deletes {{ s.name }}'s account, all {{ apps|length }} application(s), uploaded documents and passes. This cannot be undone." data-confirm-title="Delete student permanently?" data-confirm-btn="Delete permanently">
+        {{ csrf() }}<button class="btn btn-soft-danger w-100"><i class="bi bi-trash3 me-1"></i>Delete account</button></form>
+    </div>
+  </div>
+
+  <div class="col-xl-8 d-grid gap-4 align-content-start">
+    <div class="card-x">
+      <h5 class="card-title mb-3">Applications ({{ apps|length }})</h5>
+      {% if apps %}
+      <div class="table-responsive"><table class="table-x">
+        <thead><tr><th>Application</th><th>Route</th><th>Validity</th><th>Submitted</th><th>Status</th></tr></thead>
+        <tbody>{% for a in apps %}
+          <tr data-href="{{ url_for('admin.application_detail', app_id=a.id) }}"><td><b>{{ a.app_code }}</b></td><td>{{ a.route.route_number }}</td><td>{{ a.validity }}</td><td>{{ a.submitted_at|dt }}</td><td>{{ status(a.status) }}</td></tr>
+        {% endfor %}</tbody></table></div>
+      {% else %}{{ empty('inbox', 'No applications', 'This student has not applied for a pass yet.') }}{% endif %}
+    </div>
+    <div class="card-x">
+      <h5 class="card-title mb-3">Bus passes ({{ passes|length }})</h5>
+      {% if passes %}
+      <div class="table-responsive"><table class="table-x">
+        <thead><tr><th>Pass ID</th><th>Route</th><th>Issued</th><th>Expiry</th><th>Status</th></tr></thead>
+        <tbody>{% for p in passes %}
+          <tr data-href="{{ url_for('admin.pass_view', code=p.pass_code) }}"><td><b>{{ p.pass_code }}</b></td><td>{{ p.route.route_number }}</td><td>{{ p.issue_date|dt }}</td><td>{{ p.expiry_date|dt }}</td><td>{{ status(p.effective_status) }}</td></tr>
+        {% endfor %}</tbody></table></div>
+      {% else %}{{ empty('qr-code', 'No passes', 'Passes appear here after an application is approved.') }}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

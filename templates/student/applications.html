@@ -1,0 +1,38 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status as badge, empty with context %}
+{% block title %}Application Status{% endblock %}
+{% block page_title %}Application Status{% endblock %}
+{% block top_actions %}<a href="{{ url_for('student.apply') }}" class="btn btn-grad d-none d-sm-inline-flex"><i class="bi bi-plus-lg me-1"></i>New Application</a>{% endblock %}
+{% block content %}
+<div class="card-x">
+  <div class="card-head">
+    <div class="seg" role="tablist">
+      {% set total = counts.values()|sum %}
+      <a href="{{ url_for('student.applications') }}" class="{{ 'active' if not status }}">All<span class="n">{{ total }}</span></a>
+      {% for s in ['Pending','Approved','Rejected'] %}
+      <a href="{{ url_for('student.applications', status=s) }}" class="{{ 'active' if status == s }}">{{ s }}<span class="n">{{ counts.get(s, 0) }}</span></a>
+      {% endfor %}
+    </div>
+  </div>
+  {% if apps %}
+  <div class="d-grid gap-3">
+    {% for a in apps %}
+    <a href="{{ url_for('student.application_detail', app_id=a.id) }}" class="text-reset">
+      <div class="doc-item">
+        <div class="d-ic {{ {'Pending':'k-warning','Approved':'k-success','Rejected':'k-danger'}[a.status] }}"><i class="bi bi-{{ {'Pending':'hourglass-split','Approved':'patch-check-fill','Rejected':'x-octagon-fill'}[a.status] }}"></i></div>
+        <div class="flex-fill min-w-0">
+          <div class="d-flex flex-wrap gap-2 align-items-center"><b>{{ a.app_code }}</b>{{ badge(a.stage_label) }}</div>
+          <small class="text-muted d-block text-truncate">{{ a.route.route_number }} · {{ a.start_location }} → {{ a.destination }} · {{ a.validity }} · {{ a.pass_type }}</small>
+          {% if a.admin_remarks and a.status == 'Rejected' %}<small class="text-danger d-block text-truncate"><i class="bi bi-chat-left-text"></i> {{ a.admin_remarks }}</small>{% endif %}
+        </div>
+        <div class="text-end d-none d-md-block"><small class="text-muted d-block">Submitted</small><b class="small">{{ a.submitted_at|dt }}</b></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+    {{ empty('inbox', 'No ' ~ (status|lower ~ ' ' if status else '') ~ 'applications', 'Applications you submit will appear here with their live status.', url_for('student.apply'), 'Apply for a Bus Pass') }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set admin = role == 'admin' %}
+{% block title %}{{ 'Admin Login' if admin else 'Student Login' }}{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  {% include "auth/_side.html" %}
+  <main class="auth-main">
+    <div class="auth-form">
+      <a href="{{ url_for('public.index') }}" class="small fw-bold d-inline-block mb-4"><i class="bi bi-arrow-left"></i> Back to home</a>
+      <span class="chip mb-3"><i class="bi bi-{{ 'shield-lock-fill' if admin else 'mortarboard-fill' }}"></i>{{ 'Administrator' if admin else 'Student' }} access</span>
+      <h1 class="mb-1">{{ 'Admin sign in' if admin else 'Welcome back' }}</h1>
+      <p class="text-muted mb-4">{{ 'Sign in to manage applications and passes.' if admin else 'Log in to manage your bus pass.' }}</p>
+
+      <form method="post" class="needs-validation" novalidate>
+        {{ csrf() }}
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+        <div class="mb-3">
+          <label class="form-label" for="email">{{ 'Username or email' if admin else 'Email address' }}</label>
+          <div class="input-icon"><i class="bi bi-{{ 'person' if admin else 'envelope' }}"></i>
+            <input id="email" name="email" type="{{ 'text' if admin else 'email' }}" class="form-control" value="{{ email }}" required autofocus autocomplete="username"
+                   placeholder="{{ 'admin' if admin else 'you@example.com' }}">
+            <div class="invalid-feedback">Please enter your {{ 'username' if admin else 'email address' }}.</div></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-icon"><i class="bi bi-lock"></i>
+            <input id="password" name="password" type="password" class="form-control" required autocomplete="current-password" placeholder="Enter your password">
+            <button type="button" class="toggle-pw" aria-label="Show password"><i class="bi bi-eye"></i></button>
+            <div class="invalid-feedback">Please enter your password.</div></div>
+        </div>
+        <button class="btn btn-grad btn-lg w-100 mt-2" data-loading-text="Signing in…">Sign in <i class="bi bi-arrow-right ms-1"></i></button>
+      </form>
+
+      {% if admin %}
+        <div class="demo-box mt-4"><b><i class="bi bi-info-circle me-1"></i>Local development account</b><br>Username <code>admin</code> · Password <code>Admin@123</code></div>
+        <p class="text-center text-muted small mt-4">Are you a student? <a href="{{ url_for('auth.student_login') }}" class="fw-bold">Student login</a></p>
+      {% else %}
+        <p class="text-center text-muted mt-4">New here? <a href="{{ url_for('auth.register') }}" class="fw-bold">Create an account</a></p>
+        <div class="demo-box mt-3"><b><i class="bi bi-info-circle me-1"></i>Demo student</b><br>Email <code>student@demo.com</code> · Password <code>Student@123</code></div>
+        <p class="text-center text-muted small mt-3"><a href="{{ url_for('auth.admin_login') }}">Admin login</a></p>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status as badge, empty, pager, csrf with context %}
+{% block title %}Bus Passes{% endblock %}
+{% block page_title %}Pass Management{% endblock %}
+{% block content %}
+<div class="card-x">
+  <form method="get" class="filter-bar mb-3">
+    <div class="input-icon flex-fill" style="min-width: 220px"><i class="bi bi-search"></i><input name="q" value="{{ q }}" class="form-control" placeholder="Search by Pass ID, Student ID or name…" aria-label="Search passes"></div>
+    <select name="status" class="form-select w-auto" data-autosubmit aria-label="Status">
+      <option value="">All statuses</option>{% for s in ['Active','Expired','Suspended','Cancelled'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select>
+    <select name="sort" class="form-select w-auto" data-autosubmit aria-label="Sort">
+      {% for k, l in [('newest','Newest first'),('expiry','Expiring soonest'),('expiry_desc','Expiring latest')] %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-soft">Search</button>
+    {% if q or status %}<a href="{{ url_for('admin.passes') }}" class="btn btn-glass">Reset</a>{% endif %}
+  </form>
+
+  {% if page.items %}
+  <div class="table-responsive"><table class="table-x">
+    <thead><tr><th>Pass</th><th>Student</th><th>Route</th><th>Issued</th><th>Expiry</th><th>Status</th><th class="text-end">Manage</th></tr></thead>
+    <tbody>
+    {% for p in page.items %}
+      {% set a = p.application %}
+      <tr>
+        <td><b>{{ p.pass_code }}</b><small class="d-block text-muted">{{ a.validity }} · {{ a.pass_type }}</small></td>
+        <td><div class="cell-user"><div class="avatar">{{ p.student.initials }}</div><div><b>{{ a.applicant_name }}</b><small>{{ a.college_student_id }}</small></div></div></td>
+        <td>{{ p.route.route_number }}<small class="d-block text-muted">{{ a.start_location }} → {{ a.destination }}</small></td>
+        <td>{{ p.issue_date|dt }}</td>
+        <td>{{ p.expiry_date|dt }}{% if p.effective_status == 'Active' %}<small class="d-block {{ 'text-danger fw-bold' if p.days_left <= 7 else 'text-muted' }}">{{ p.days_left }} days left</small>{% endif %}</td>
+        <td>{{ badge(p.effective_status) }}</td>
+        <td class="text-end text-nowrap">
+          <a href="{{ url_for('admin.pass_view', code=p.pass_code) }}" class="btn btn-soft btn-icon" aria-label="View pass"><i class="bi bi-eye"></i></a>
+          <button class="btn btn-soft btn-icon" data-bs-toggle="modal" data-bs-target="#edit{{ p.id }}" aria-label="Update pass"><i class="bi bi-pencil"></i></button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ pager(page, 'admin.passes') }}
+
+  {% for p in page.items %}
+  <div class="modal fade" id="edit{{ p.id }}" tabindex="-1" aria-labelledby="edit{{ p.id }}t" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content p-2">
+      <form method="post" action="{{ url_for('admin.pass_update', pass_id=p.id) }}" class="needs-validation" novalidate>
+        {{ csrf() }}
+        <div class="modal-header"><h5 class="modal-title" id="edit{{ p.id }}t">Update pass {{ p.pass_code }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body d-grid gap-3">
+          <div class="small text-muted">{{ p.application.applicant_name }} · {{ p.route.route_number }} · issued {{ p.issue_date|dt }}</div>
+          <div><label class="form-label" for="st{{ p.id }}">Pass status</label>
+            <select id="st{{ p.id }}" name="status" class="form-select">
+              {% set cur = 'Active' if p.status == 'Expired' else p.status %}
+              {% for s in ['Active','Suspended','Cancelled'] %}<option {{ 'selected' if cur == s }}>{{ s }}</option>{% endfor %}
+            </select>
+            <div class="form-text">"Expired" is set automatically from the expiry date. Extend the expiry date to re-activate an expired pass.</div></div>
+          <div><label class="form-label" for="ex{{ p.id }}">Expiry date</label>
+            <input id="ex{{ p.id }}" type="date" name="expiry_date" class="form-control" value="{{ p.expiry_date.isoformat() }}" min="{{ p.issue_date.isoformat() }}" required>
+            <div class="invalid-feedback">Choose a date on or after the issue date.</div></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-glass" data-bs-dismiss="modal">Cancel</button><button class="btn btn-grad" data-loading-text="Saving…">Save changes</button></div>
+      </form>
+    </div></div>
+  </div>
+  {% endfor %}
+  {% else %}
+    {{ empty('qr-code', 'No passes found', 'Try a different search.' if (q or status) else 'Passes are generated automatically when you approve an application.') }}
+  {% endif %}
+</div>
+{% endblock %}

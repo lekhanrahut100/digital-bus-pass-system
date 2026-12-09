@@ -1,0 +1,42 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import pass_card, status, csrf with context %}
+{% block title %}Bus Pass {{ p.pass_code }}{% endblock %}
+{% block page_title %}Bus Pass {{ p.pass_code }}{% endblock %}
+{% block crumb %}{% if admin_view %}<a href="{{ url_for('admin.passes') }}">Passes</a>{% else %}<a href="{{ url_for('student.passes') }}">My Passes</a>{% endif %} / {{ p.pass_code }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="pass-scene print-area py-2">{{ pass_card(p, qr) }}</div>
+    {% if p.effective_status != 'Active' %}
+    <div class="remarks danger mt-4" style="max-width:640px;margin:auto">
+      <b><i class="bi bi-exclamation-triangle-fill me-1"></i>This pass is {{ p.effective_status|lower }}.</b>
+      {% if not admin_view %}It can't be used for travel. <a href="{{ url_for('student.apply') }}" class="fw-bold">Apply for a new pass</a>.{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    <div class="card-x">
+      <h5 class="card-title mb-3">Actions</h5>
+      <div class="d-grid gap-2">
+        <a href="{{ url_for('admin.pass_pdf' if admin_view else 'student.pass_pdf', code=p.pass_code) }}" class="btn btn-grad"><i class="bi bi-file-earmark-arrow-down-fill me-1"></i>Download as PDF</a>
+        <a href="{{ url_for('admin.pass_pdf' if admin_view else 'student.pass_pdf', code=p.pass_code, view=1) }}" target="_blank" class="btn btn-soft"><i class="bi bi-file-earmark-pdf me-1"></i>Open PDF in new tab</a>
+        <button type="button" class="btn btn-soft" data-print><i class="bi bi-printer me-1"></i>Print pass</button>
+        <button type="button" class="btn btn-soft" data-copy="{{ verify_link }}"><i class="bi bi-link-45deg me-1"></i>Copy verification link</button>
+        <a href="{{ verify_link }}" target="_blank" class="btn btn-glass"><i class="bi bi-patch-check me-1"></i>Open verification page</a>
+      </div>
+    </div>
+    <div class="card-x">
+      <h5 class="card-title mb-3">Validity</h5>
+      <div class="kv" style="grid-template-columns: 1fr 1fr">
+        <div><small>Status</small>{{ status(p.effective_status) }}</div>
+        <div><small>Days left</small><b>{{ [p.days_left, 0]|max }}</b></div>
+        <div><small>Issued</small><b>{{ p.issue_date|dt }}</b></div>
+        <div><small>Expires</small><b>{{ p.expiry_date|dt }}</b></div>
+        <div><small>Application</small><b>{{ p.application.app_code }}</b></div>
+        <div><small>Fare</small><b>{{ p.application.amount|money }}</b></div>
+      </div>
+      <p class="small text-muted mt-3 mb-0"><i class="bi bi-qr-code-scan me-1"></i>Conductors scan the QR code to open the live verification page, which always shows the current status.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

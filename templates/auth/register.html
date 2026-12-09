@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field with context %}
+{% block title %}Create Account{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  {% include "auth/_side.html" %}
+  <main class="auth-main">
+    <div class="auth-form">
+      <a href="{{ url_for('public.index') }}" class="small fw-bold d-inline-block mb-4"><i class="bi bi-arrow-left"></i> Back to home</a>
+      <h1 class="mb-1">Create your account</h1>
+      <p class="text-muted mb-4">It takes less than a minute. You'll apply for your pass right after.</p>
+
+      <form method="post" class="needs-validation" novalidate>
+        {{ csrf() }}
+        <div class="d-grid gap-3">
+          {{ field('name', 'Full name', form.get('name'), errors, icon='person', required=True, placeholder='As on your college ID', attrs='minlength=3 maxlength=120 autocomplete=name') }}
+          {{ field('email', 'Email address', form.get('email'), errors, type='email', icon='envelope', required=True, placeholder='you@example.com', attrs='autocomplete=email') }}
+          {{ field('mobile', 'Mobile number', form.get('mobile'), errors, type='tel', icon='phone', required=True, placeholder='10-digit mobile number', attrs='pattern=[6-9][0-9]{9} maxlength=10 inputmode=numeric autocomplete=tel') }}
+          <div>
+            <label class="form-label" for="pw">Password <span class="text-danger">*</span></label>
+            <div class="input-icon"><i class="bi bi-lock"></i>
+              <input id="pw" type="password" name="password" class="form-control {{ 'is-invalid' if errors.password }}" required minlength="8"
+                     pattern="(?=.*[A-Za-z])(?=.*\d).{8,}" placeholder="At least 8 characters" data-strength="#pwbar" autocomplete="new-password">
+              <button type="button" class="toggle-pw" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              <div class="invalid-feedback">{{ errors.password or 'Use at least 8 characters with letters and numbers.' }}</div>
+            </div>
+            <div class="pw-meter"><span id="pwbar"></span></div>
+            <div class="form-text d-flex justify-content-between"><span>Use letters and numbers.</span><span id="pwbar-label" class="fw-bold"></span></div>
+          </div>
+          <div>
+            <label class="form-label" for="pw2">Confirm password <span class="text-danger">*</span></label>
+            <div class="input-icon"><i class="bi bi-shield-lock"></i>
+              <input id="pw2" type="password" name="confirm_password" class="form-control {{ 'is-invalid' if errors.confirm_password }}" required data-match="#pw" placeholder="Re-enter password" autocomplete="new-password">
+              <div class="invalid-feedback">{{ errors.confirm_password or 'Passwords do not match.' }}</div>
+            </div>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input {{ 'is-invalid' if errors.terms }}" type="checkbox" name="terms" id="terms" required>
+            <label class="form-check-label small" for="terms">I confirm the details are correct and agree to use the bus pass as per transport rules.</label>
+            <div class="invalid-feedback">Please accept to continue.</div>
+          </div>
+          <button class="btn btn-grad btn-lg w-100" data-loading-text="Creating account…">Create Account <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+      </form>
+      <p class="text-center text-muted mt-4">Already have an account? <a href="{{ url_for('auth.student_login') }}" class="fw-bold">Log in</a></p>
+    </div>
+  </main>
+</div>
+{% endblock %}

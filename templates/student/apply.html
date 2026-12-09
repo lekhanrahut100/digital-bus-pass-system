@@ -1,0 +1,174 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import csrf, field, empty with context %}
+{% block title %}Apply for Bus Pass{% endblock %}
+{% block page_title %}Apply for Bus Pass{% endblock %}
+{% block content %}
+{% if not routes %}
+  <div class="card-x">{{ empty('signpost-split', 'No routes available', 'There are no bus routes open for applications right now. Please check back later.') }}</div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="needs-validation" novalidate id="applyForm" data-loader="Uploading your documents…">
+  {{ csrf() }}
+  <div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4">
+
+      {# Step 1 — student + college #}
+      <div class="card-x">
+        <div class="form-step"><span class="n">1</span><h5>Student &amp; College Details</h5></div>
+        <div class="row g-3">
+          <div class="col-md-6">{{ field('applicant_name', 'Full name (as on ID)', form.applicant_name, errors, icon='person', required=True, attrs='minlength=2 maxlength=120') }}</div>
+          <div class="col-md-6">{{ field('college_student_id', 'Student ID / USN', form.college_student_id, errors, icon='person-badge', required=True, placeholder='e.g. 2AG24BC008', attrs='maxlength=50') }}</div>
+          <div class="col-md-12">{{ field('college_name', 'College name', form.college_name, errors, icon='building', required=True, attrs='minlength=2 maxlength=200') }}</div>
+          <div class="col-md-6">{{ field('course', 'Course', form.course, errors, icon='book', placeholder='e.g. BCA', attrs='maxlength=100') }}</div>
+          <div class="col-md-6"><label class="form-label" for="f-year">Year of study</label>
+            <select id="f-year" name="year_of_study" class="form-select"><option value="">Select</option>{% for o in ['1st Year','2nd Year','3rd Year','4th Year','5th Year'] %}<option {{ 'selected' if form.year_of_study == o }}>{{ o }}</option>{% endfor %}</select></div>
+        </div>
+      </div>
+
+      {# Step 2 — route + validity #}
+      <div class="card-x">
+        <div class="form-step"><span class="n">2</span><h5>Route, Validity &amp; Pass Type</h5></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="route">Bus route <span class="text-danger">*</span></label>
+            <div class="input-icon"><i class="bi bi-signpost-split"></i>
+              <select id="route" name="route_id" class="form-select {{ 'is-invalid' if errors.route_id }}" required>
+                <option value="">Choose your bus route…</option>
+                {% for r in routes %}
+                <option value="{{ r.id }}" {{ 'selected' if form.route_id == r.id|string }}
+                        data-start="{{ r.start_point }}" data-dest="{{ r.destination }}" data-via="{{ r.via or '' }}"
+                        data-num="{{ r.route_number }}" data-km="{{ r.distance_km or '' }}" data-fares='{{ r.fares()|tojson }}'>
+                  {{ r.route_number }} — {{ r.start_point }} → {{ r.destination }}</option>
+                {% endfor %}
+              </select>
+              <div class="invalid-feedback">{{ errors.route_id or 'Please choose a route.' }}</div>
+            </div>
+            <div class="form-text">Not sure? <a href="{{ url_for('student.routes') }}">Browse all routes and fares</a>.</div>
+          </div>
+          <div class="col-12" id="routeInfo" hidden>
+            <div class="remarks small"><i class="bi bi-geo-alt-fill me-1"></i><b id="riPath"></b><span id="riVia" class="text-muted"></span></div>
+          </div>
+          <div class="col-md-6">{{ field('start_location', 'Boarding point (starting location)', form.start_location, errors, icon='geo-alt', required=True, attrs='minlength=2 maxlength=120', help='Auto-filled from the route. You can change it to your stop.') }}</div>
+          <div class="col-md-6">{{ field('destination', 'Destination', form.destination, errors, icon='flag', required=True, attrs='minlength=2 maxlength=120') }}</div>
+
+          <div class="col-12">
+            <label class="form-label">Pass validity <span class="text-danger">*</span></label>
+            <div class="opt-grid" id="validityOpts">
+              {% for v, d in [('Monthly','30 days'),('Quarterly','90 days'),('Yearly','365 days')] %}
+              <div class="opt"><input type="radio" name="validity" id="v-{{ v }}" value="{{ v }}" {{ 'checked' if form.validity == v }} required>
+                <label for="v-{{ v }}"><b>{{ v }}</b><small>{{ d }} · <span class="fare" data-v="{{ v }}">select route</span></small></label></div>
+              {% endfor %}
+            </div>
+            {% if errors.validity %}<div class="text-danger small mt-1">{{ errors.validity }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label">Pass type <span class="text-danger">*</span></label>
+            <div class="opt-grid">
+              {% for t, d in [('Regular','Standard student pass'),('Concession','Eligible reserved category'),('Express','Includes express buses')] %}
+              <div class="opt"><input type="radio" name="pass_type" id="t-{{ t }}" value="{{ t }}" {{ 'checked' if form.pass_type == t }} required>
+                <label for="t-{{ t }}"><b>{{ t }}</b><small>{{ d }}</small></label></div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# Step 3 — documents #}
+      <div class="card-x">
+        <div class="form-step"><span class="n">3</span><h5>Upload Documents</h5></div>
+        <p class="text-muted small mb-3">PDF, JPG or PNG up to 5 MB each. Your photograph must be a JPG or PNG image. Documents are stored privately and only visible to you and the administrator.</p>
+        <div class="row g-3">
+          {% for key, label, icon, req, accept in [('college_id','College ID card','person-vcard',True,'.pdf,.jpg,.jpeg,.png'),
+                                                   ('identity_proof','Aadhaar / Identity proof','fingerprint',True,'.pdf,.jpg,.jpeg,.png'),
+                                                   ('photo','Passport-size photograph','camera',True,'.jpg,.jpeg,.png'),
+                                                   ('other','Other document (optional)','paperclip',False,'.pdf,.jpg,.jpeg,.png')] %}
+          <div class="col-md-6">
+            <div class="upload-tile {{ 'is-invalid' if errors.get(key) }}">
+              <input type="file" name="{{ key }}" accept="{{ accept }}" {{ 'required' if req }} aria-label="{{ label }}">
+              <div class="ut-icon"><i class="bi bi-{{ icon }}"></i></div><img class="ut-preview" alt="">
+              <div class="min-w-0"><b class="d-block small">{{ label }}{% if req %} <span class="text-danger">*</span>{% endif %}</b>
+                <div class="ut-name">{% if errors.get(key) %}<span class="text-danger fw-semibold">{{ errors.get(key) }}</span>{% else %}Click or drop a file here{% endif %}</div></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {# Summary #}
+    <div class="col-xl-4">
+      <div class="card-x summary-box">
+        <h5 class="card-title mb-3">Application Summary</h5>
+        <div class="pass-mini mb-3" data-tilt="8">
+          <small>Route</small><b id="sumRoute">Not selected</b>
+          <div class="d-flex justify-content-between mt-3">
+            <div><small>Validity</small><b id="sumValidity">—</b></div>
+            <div class="text-end"><small>Pass type</small><b id="sumType">{{ form.pass_type or '—' }}</b></div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center p-3 rounded-4" style="background:#f5f3ff">
+          <span class="fw-bold">Pass fare</span><span class="fs-4 fw-800 text-gradient" id="sumFare">₹0</span>
+        </div>
+        <p class="small text-muted mt-2 mb-3"><i class="bi bi-info-circle"></i> {% if PAYMENTS_ENABLED %}You pay online (UPI, card or net banking) after the admin approves your application. Your pass is issued instantly after payment.{% else %}Fare is collected at the transport office. Your digital pass is issued as soon as the admin approves your application.{% endif %}</p>
+        <div class="form-check mb-3">
+          <input class="form-check-input {{ 'is-invalid' if errors.declaration }}" type="checkbox" id="decl" name="declaration" required>
+          <label class="form-check-label small" for="decl">I declare that the information and documents provided are true and correct.</label>
+          <div class="invalid-feedback">Please confirm the declaration.</div>
+        </div>
+        <button class="btn btn-grad btn-lg w-100" data-loading-text="Submitting…"><i class="bi bi-send-fill me-2"></i>Submit Application</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const sel = document.getElementById("route");
+  if (!sel) return;
+  const start = document.getElementById("f-start_location"), dest = document.getElementById("f-destination");
+  const radios = document.querySelectorAll("input[name=validity]");
+  const fmt = (n) => "₹" + Number(n).toLocaleString("en-IN");
+  let lastStart = start.value, lastDest = dest.value;
+
+  function update(fromUser) {
+    const o = sel.selectedOptions[0];
+    const fares = o && o.value ? JSON.parse(o.dataset.fares) : {};
+    document.getElementById("routeInfo").hidden = !(o && o.value);
+    if (o && o.value) {
+      document.getElementById("riPath").textContent = `${o.dataset.num}: ${o.dataset.start} → ${o.dataset.dest}`;
+      document.getElementById("riVia").textContent = (o.dataset.via ? ` · via ${o.dataset.via}` : "") + (o.dataset.km ? ` · ${o.dataset.km} km` : "");
+      document.getElementById("sumRoute").textContent = `${o.dataset.num} · ${o.dataset.start} → ${o.dataset.dest}`;
+      // Only overwrite the points if the student hasn't typed custom ones
+      if (fromUser || !start.value || start.value === lastStart) start.value = o.dataset.start;
+      if (fromUser || !dest.value || dest.value === lastDest) dest.value = o.dataset.dest;
+      lastStart = start.value; lastDest = dest.value;
+    } else {
+      document.getElementById("sumRoute").textContent = "Not selected";
+    }
+    radios.forEach((r) => {
+      const has = r.value in fares;
+      r.disabled = o && o.value ? !has : false;
+      if (r.disabled && r.checked) r.checked = false;
+      document.querySelector(`.fare[data-v="${r.value}"]`).textContent = !(o && o.value) ? "select route" : has ? fmt(fares[r.value]) : "not offered";
+    });
+    if (o && o.value && !document.querySelector("input[name=validity]:checked")) {
+      const first = Array.from(radios).find((r) => !r.disabled); if (first) first.checked = true;
+    }
+    summary(fares);
+  }
+  function summary(fares) {
+    const v = document.querySelector("input[name=validity]:checked");
+    const t = document.querySelector("input[name=pass_type]:checked");
+    document.getElementById("sumValidity").textContent = v ? v.value : "—";
+    document.getElementById("sumType").textContent = t ? t.value : "—";
+    document.getElementById("sumFare").textContent = v && fares[v.value] ? fmt(fares[v.value]) : "₹0";
+  }
+  sel.addEventListener("change", () => update(true));
+  document.querySelectorAll("input[name=validity], input[name=pass_type]").forEach((r) =>
+    r.addEventListener("change", () => { const o = sel.selectedOptions[0]; summary(o && o.value ? JSON.parse(o.dataset.fares) : {}); }));
+  update(false);
+})();
+</script>
+{% endblock %}

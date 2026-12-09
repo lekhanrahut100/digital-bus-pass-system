@@ -1,0 +1,144 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, csrf with context %}
+{% block title %}Review {{ a.app_code }}{% endblock %}
+{% block page_title %}Application {{ a.app_code }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin.applications') }}">Applications</a> / {{ a.app_code }}{% endblock %}
+{% block top_actions %}{{ status(a.stage_label) }}{% endblock %}
+{% block content %}
+{% set s = a.student %}
+<div class="row g-4">
+  <div class="col-xl-8 d-grid gap-4">
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">Student Information</h5><a href="{{ url_for('admin.student_detail', sid=s.id) }}" class="btn btn-soft btn-sm">Full profile</a></div>
+      <div class="d-flex align-items-center gap-3 mb-4">
+        {% set photo = a.document('photo') %}
+        {% if photo %}<img src="{{ url_for('serve_document', doc_id=photo.id) }}" alt="Applicant photo" style="width:72px;height:88px;object-fit:cover;border-radius:16px;box-shadow:var(--shadow)">
+        {% else %}<div class="avatar lg">{{ s.initials }}</div>{% endif %}
+        <div><h4 class="mb-0">{{ a.applicant_name }}</h4><span class="text-muted">{{ s.email }} · {{ s.mobile }}</span>
+          {% if a.applicant_name|lower != s.name|lower %}<div class="small text-warning fw-semibold"><i class="bi bi-exclamation-triangle"></i> Account name differs: {{ s.name }}</div>{% endif %}</div>
+      </div>
+      <div class="kv">
+        <div><small>Student ID</small><b>{{ a.college_student_id }}</b></div>
+        <div><small>College</small><b>{{ a.college_name }}</b></div>
+        <div><small>Course</small><b>{{ a.course or '—' }} {{ ('· ' ~ a.year_of_study) if a.year_of_study }}</b></div>
+        <div><small>Gender / DOB</small><b>{{ s.gender or '—' }} / {{ s.dob|dt }}</b></div>
+        <div><small>Address</small><b>{{ s.address or '—' }}</b></div>
+        <div><small>Account since</small><b>{{ s.created_at|dt }}</b></div>
+      </div>
+    </div>
+
+    <div class="card-x">
+      <h5 class="card-title mb-3">Pass Request</h5>
+      <div class="kv">
+        <div><small>Route</small><b>{{ a.route.route_number }}</b></div>
+        <div><small>Route path</small><b>{{ a.route.start_point }} → {{ a.route.destination }}</b></div>
+        <div><small>Boarding point</small><b>{{ a.start_location }}</b></div>
+        <div><small>Destination</small><b>{{ a.destination }}</b></div>
+        <div><small>Validity</small><b>{{ a.validity }}</b></div>
+        <div><small>Pass type</small><b>{{ a.pass_type }}</b></div>
+        <div><small>Fare</small><b>{{ a.amount|money }}</b></div>
+        <div><small>Submitted</small><b>{{ a.submitted_at|dt('%d %b %Y, %H:%M') }}</b></div>
+      </div>
+    </div>
+
+    <div class="card-x">
+      <h5 class="card-title mb-3">Uploaded Documents <span class="text-muted fw-semibold small">({{ a.documents|length }})</span></h5>
+      <div class="row g-3">
+        {% for d in a.documents %}
+        <div class="col-md-6">
+          <div class="doc-item flex-column align-items-stretch">
+            {% if d.is_image %}
+              <a href="{{ url_for('serve_document', doc_id=d.id) }}" target="_blank"><img src="{{ url_for('serve_document', doc_id=d.id) }}" alt="{{ d.label }}" style="width:100%;height:180px;object-fit:contain;background:#f8fafc;border-radius:10px"></a>
+            {% else %}
+              <a href="{{ url_for('serve_document', doc_id=d.id) }}" target="_blank" class="d-grid place-items-center text-center py-4 rounded-3" style="background:#fef2f2;color:#dc2626"><i class="bi bi-file-earmark-pdf-fill" style="font-size:3rem"></i><small class="fw-bold">Open PDF</small></a>
+            {% endif %}
+            <div class="d-flex align-items-center gap-2">
+              <div class="flex-fill min-w-0"><b class="small d-block">{{ d.label }}</b><small class="text-muted d-block text-truncate">{{ d.original_name }} · {{ d.size_label }}</small></div>
+              <a href="{{ url_for('serve_document', doc_id=d.id) }}" target="_blank" class="btn btn-soft btn-icon" aria-label="View"><i class="bi bi-eye"></i></a>
+              <a href="{{ url_for('serve_document', doc_id=d.id, download=1) }}" class="btn btn-soft btn-icon" aria-label="Download"><i class="bi bi-download"></i></a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    {% if a.status == 'Pending' %}
+    <div class="card-x" style="border: 2px solid #c7d2fe">
+      <h5 class="card-title mb-1">Verification Decision</h5>
+      <p class="small text-muted">Check the student's details against the uploaded documents before deciding.</p>
+      <form method="post" action="{{ url_for('admin.approve', app_id=a.id) }}" class="needs-validation mb-4" novalidate
+            data-confirm="{% if PAYMENTS_ENABLED %}{{ a.applicant_name }} will be asked to pay {{ a.amount|money }} online. The {{ a.validity|lower }} pass is generated automatically once payment succeeds.{% else %}A digital bus pass valid for {{ a.validity|lower }} will be generated for {{ a.applicant_name }} and the student will be notified.{% endif %}" data-confirm-title="Approve application?" data-confirm-btn="{{ 'Approve' if PAYMENTS_ENABLED else 'Approve & issue pass' }}" data-confirm-kind="primary">
+        {{ csrf() }}
+        <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="verified" id="verified" required>
+          <label class="form-check-label small fw-semibold" for="verified">I have verified the student details and all documents.</label>
+          <div class="invalid-feedback">Please confirm verification.</div></div>
+        <textarea name="remarks" class="form-control mb-2" rows="2" maxlength="500" placeholder="Optional note to the student"></textarea>
+        <button class="btn btn-grad w-100" style="background: linear-gradient(135deg,#10b981,#047857)" data-loading-text="{{ 'Approving…' if PAYMENTS_ENABLED else 'Generating pass…' }}"><i class="bi bi-patch-check-fill me-1"></i>{% if PAYMENTS_ENABLED %}Approve · request {{ a.amount|money }}{% else %}Approve &amp; Generate Pass{% endif %}</button>
+      </form>
+      <form method="post" action="{{ url_for('admin.reject', app_id=a.id) }}" class="needs-validation" novalidate
+            data-confirm="The student will be notified with your remarks and can submit a new application." data-confirm-title="Reject application?" data-confirm-btn="Reject">
+        {{ csrf() }}
+        <label class="form-label" for="rej">Rejection remarks <span class="text-danger">*</span></label>
+        <textarea id="rej" name="remarks" class="form-control mb-2" rows="3" required minlength="5" maxlength="500" placeholder="e.g. College ID card is not readable. Please upload a clear scan."></textarea>
+        <div class="invalid-feedback mb-2">Please tell the student why (at least 5 characters).</div>
+        <button class="btn btn-soft-danger w-100" data-loading-text="Rejecting…"><i class="bi bi-x-octagon me-1"></i>Reject Application</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="card-x">
+      <h5 class="card-title mb-3">Decision</h5>
+      <div class="remarks {{ 'success' if a.status == 'Approved' else 'danger' }}"><b>{{ a.status }}</b>{% if a.reviewer %} by {{ a.reviewer.name }}{% endif %} on {{ a.reviewed_at|dt('%d %b %Y, %H:%M') }}
+        {% if a.admin_remarks %}<div class="mt-1">{{ a.admin_remarks }}</div>{% endif %}</div>
+      {% if a.status == 'Approved' and PAYMENTS_ENABLED %}
+        {% set paid = a.paid_payment %}
+        <div class="d-flex justify-content-between align-items-center mt-3 p-3 rounded-4" style="background:#f5f3ff">
+          <div><div class="small-caps">Fare</div><b class="fs-5">{{ a.amount|money }}</b></div>
+          {{ status('Paid' if paid else a.stage_label) }}
+        </div>
+        {% if paid %}
+          <p class="small text-muted mt-2 mb-0">Receipt <b>{{ paid.receipt_no }}</b> · {{ paid.provider_label }}{% if paid.method %} ({{ paid.method|upper }}){% endif %} · {{ paid.paid_at|dt('%d %b %Y, %H:%M') }}{% if paid.provider_payment_id %}<br>Txn: {{ paid.provider_payment_id }}{% endif %}</p>
+        {% elif a.awaiting_payment %}
+          <p class="small text-muted mt-2">Waiting for the student to pay online. If they paid at the counter instead, record it here to issue the pass.</p>
+          <form method="post" action="{{ url_for('admin.mark_paid_counter', app_id=a.id) }}" class="d-grid gap-2"
+                data-confirm="Record a counter payment of {{ a.amount|money }} for {{ a.applicant_name }} and generate the pass now?" data-confirm-title="Record payment?" data-confirm-btn="Record & issue pass" data-confirm-kind="primary">
+            {{ csrf() }}
+            <div class="d-flex gap-2">
+              <select name="method" class="form-select" aria-label="Payment method"><option value="cash">Cash</option><option value="upi">UPI (counter)</option><option value="card">Card (POS)</option></select>
+              <input name="reference" class="form-control" maxlength="64" placeholder="Ref. no. (optional)" aria-label="Reference number">
+            </div>
+            <button class="btn btn-soft-success" data-loading-text="Recording…"><i class="bi bi-cash-coin me-1"></i>Mark as paid at counter</button>
+          </form>
+        {% endif %}
+        {% if a.payments|length > (1 if paid else 0) %}
+          <details class="small mt-2"><summary class="text-muted">Payment attempts ({{ a.payments|length }})</summary>
+            <ul class="list-unstyled mt-2 mb-0">{% for pm in a.payments %}<li class="mb-1">{{ pm.created_at|dt('%d %b, %H:%M') }} · {{ pm.provider_label }} · <b>{{ pm.status if pm.status != 'Created' else 'Incomplete' }}</b>{% if pm.failure_reason %} · <span class="text-muted">{{ pm.failure_reason }}</span>{% endif %}</li>{% endfor %}</ul>
+          </details>
+        {% endif %}
+      {% endif %}
+      {% if a.bus_pass %}{% set p = a.bus_pass %}
+      <div class="pass-mini mt-3 {{ '' if p.is_valid else 'off' }}">
+        <div class="d-flex justify-content-between"><div><small>Pass ID</small><b>{{ p.pass_code }}</b></div><i class="bi bi-qr-code fs-2"></i></div>
+        <div class="d-flex justify-content-between mt-3"><div><small>Valid until</small><b>{{ p.expiry_date|dt }}</b></div><div class="text-end"><small>Status</small><b>{{ p.effective_status }}</b></div></div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <a href="{{ url_for('admin.pass_view', code=p.pass_code) }}" class="btn btn-soft flex-fill">View pass</a>
+        <a href="{{ url_for('admin.passes', q=p.pass_code) }}" class="btn btn-soft flex-fill">Manage</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card-x">
+      <h5 class="card-title mb-3">Student's other applications</h5>
+      {% if history %}
+      <div class="d-grid gap-2">{% for h in history %}
+        <a href="{{ url_for('admin.application_detail', app_id=h.id) }}" class="doc-item text-reset py-2"><div class="flex-fill"><b class="small">{{ h.app_code }}</b><small class="d-block text-muted">{{ h.route.route_number }} · {{ h.submitted_at|dt }}</small></div>{{ status(h.status) }}</a>
+      {% endfor %}</div>
+      {% else %}<p class="small text-muted mb-0">This is the student's first application.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import empty, csrf with context %}
+{% block title %}Messages{% endblock %}
+{% block page_title %}Contact Messages{% endblock %}
+{% block content %}
+<div class="card-x" style="max-width: 960px">
+  {% if msgs %}
+  <div class="d-grid gap-3">
+    {% for m in msgs %}
+    <div class="doc-item align-items-start" style="{{ '' if m.is_read else 'border-color:#a5b4fc;background:#f5f3ff' }}">
+      <div class="avatar">{{ m.name[:1]|upper }}</div>
+      <div class="flex-fill min-w-0">
+        <div class="d-flex flex-wrap gap-2 align-items-center"><b>{{ m.name }}</b><a href="mailto:{{ m.email }}" class="small">{{ m.email }}</a>
+          {% if not m.is_read %}<span class="badge rounded-pill text-bg-primary" style="font-size:.6rem">NEW</span>{% endif %}
+          <small class="text-muted ms-auto">{{ m.created_at|ago }}</small></div>
+        {% if m.subject %}<b class="small d-block mt-1">{{ m.subject }}</b>{% endif %}
+        <p class="small text-muted mb-2 mt-1" style="white-space: pre-line">{{ m.message }}</p>
+        <div class="d-flex gap-2">
+          <form method="post" action="{{ url_for('admin.message_action', mid=m.id, action='read') }}">{{ csrf() }}<button class="btn btn-soft btn-sm"><i class="bi bi-envelope{{ '-open' if not m.is_read }} me-1"></i>Mark as {{ 'read' if not m.is_read else 'unread' }}</button></form>
+          <form method="post" action="{{ url_for('admin.message_action', mid=m.id, action='delete') }}" data-confirm="This message from {{ m.name }} will be deleted." data-confirm-title="Delete message?" data-confirm-btn="Delete">{{ csrf() }}<button class="btn btn-soft-danger btn-sm"><i class="bi bi-trash3 me-1"></i>Delete</button></form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    {{ empty('envelope-open', 'No messages', 'Messages sent from the contact form on the home page will appear here.') }}
+  {% endif %}
+</div>
+{% endblock %}

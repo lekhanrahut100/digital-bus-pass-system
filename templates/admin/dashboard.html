@@ -1,0 +1,125 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, empty with context %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block top_actions %}{% if stats.pending %}<a href="{{ url_for('admin.applications', status='Pending') }}" class="btn btn-grad d-none d-sm-inline-flex"><i class="bi bi-hourglass-split me-1"></i>Review {{ stats.pending }} pending</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for label, val, icon, cls, link in [
+      ('Registered Students', stats.students, 'people-fill', 'ic-indigo', url_for('admin.students')),
+      ('Total Applications', stats.applications, 'file-earmark-text-fill', 'ic-blue', url_for('admin.applications')),
+      ('Pending Applications', stats.pending, 'hourglass-split', 'ic-amber', url_for('admin.applications', status='Pending')),
+      ('Approved Applications', stats.approved, 'patch-check-fill', 'ic-green', url_for('admin.applications', status='Approved')),
+      ('Rejected Applications', stats.rejected, 'x-octagon-fill', 'ic-pink', url_for('admin.applications', status='Rejected')),
+      ('Active Passes', stats.active_passes, 'qr-code', 'ic-violet', url_for('admin.passes', status='Active'))] %}
+  <div class="col-6 col-md-4 col-xxl-2">
+    <a href="{{ link }}" class="text-reset"><div class="card-x stat-card hover-lift h-100"><div class="s-ic {{ cls }}"><i class="bi bi-{{ icon }}"></i></div>
+      <div class="s-val" data-count="{{ val }}">{{ val }}</div><div class="s-lbl">{{ label }}</div></div></a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="card-x h-100">
+      <div class="card-head"><div><h5 class="card-title">Applications per month</h5><small class="text-muted">Last 6 months</small></div></div>
+      <div class="chart-box"><canvas id="chMonthly" role="img" aria-label="Bar chart of applications submitted per month over the last six months"></canvas></div>
+      <details class="mt-2 small"><summary class="text-muted">View as table</summary>
+        <table class="table table-sm mt-2 mb-0"><thead><tr><th>Month</th><th class="text-end">Applications</th></tr></thead>
+        <tbody>{% for m in chart.months %}<tr><td>{{ m }}</td><td class="text-end">{{ chart.monthly[loop.index0] }}</td></tr>{% endfor %}</tbody></table></details>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><div><h5 class="card-title">Application outcomes</h5><small class="text-muted">All time</small></div></div>
+      {% set total = stats.applications or 1 %}
+      <div class="d-grid gap-3 mt-2">
+        {% for label, val, color, icon in [('Approved', stats.approved, '#008a17', 'patch-check-fill'), ('Pending', stats.pending, '#d97706', 'hourglass-split'), ('Rejected', stats.rejected, '#dc2626', 'x-octagon-fill')] %}
+        <div>
+          <div class="d-flex justify-content-between small fw-bold mb-1"><span><i class="bi bi-{{ icon }} me-1" style="color: {{ color }}"></i>{{ label }}</span><span>{{ val }} <span class="text-muted fw-semibold">({{ (100 * val / total)|round|int }}%)</span></span></div>
+          <div class="progress" style="height: 10px; border-radius: 6px; background:#eef2f7" role="progressbar" aria-label="{{ label }}" aria-valuenow="{{ val }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+            <div class="progress-bar" style="width: {{ 100 * val / total }}%; background: {{ color }}; border-radius: 6px"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if PAYMENTS_ENABLED %}
+      <div class="row g-2 mt-3">
+        <div class="col-6"><a href="{{ url_for('admin.payments', status='Paid') }}" class="d-block p-3 rounded-4 text-reset" style="background:#ecfdf5">
+          <div class="small-caps"><i class="bi bi-cash-stack"></i> Collected</div><b class="fs-5">{{ stats.revenue|money }}</b></a></div>
+        <div class="col-6"><a href="{{ url_for('admin.applications', status='Approved') }}" class="d-block p-3 rounded-4 text-reset" style="background:#eef2ff">
+          <div class="small-caps"><i class="bi bi-credit-card"></i> Payment due</div><b class="fs-5">{{ stats.awaiting_payment }}</b></a></div>
+      </div>
+      {% endif %}
+      <hr class="my-4">
+      <h6 class="fw-800 mb-3">Top routes by applications</h6>
+      {% if chart.routes %}
+        <div style="height: {{ 40 + 34 * chart.routes|length }}px; position: relative"><canvas id="chRoutes" role="img" aria-label="Horizontal bar chart of applications per route"></canvas></div>
+      {% else %}<p class="text-muted small">No applications yet.</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">Recent applications</h5><a href="{{ url_for('admin.applications') }}" class="small fw-bold">View all</a></div>
+      {% if recent %}
+      <div class="table-responsive"><table class="table-x">
+        <thead><tr><th>Student</th><th>Application</th><th>Route</th><th>Submitted</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for a in recent %}
+        <tr data-href="{{ url_for('admin.application_detail', app_id=a.id) }}">
+          <td><div class="cell-user"><div class="avatar">{{ a.student.initials }}</div><div><b>{{ a.applicant_name }}</b><small>{{ a.college_student_id }}</small></div></div></td>
+          <td>{{ a.app_code }}</td><td>{{ a.route.route_number }}</td><td>{{ a.submitted_at|ago }}</td><td>{{ status(a.stage_label) }}</td>
+          <td class="text-end"><a href="{{ url_for('admin.application_detail', app_id=a.id) }}" class="btn btn-soft btn-sm">{{ 'Review' if a.status == 'Pending' else 'Open' }}</a></td></tr>
+        {% endfor %}
+        </tbody></table></div>
+      {% else %}{{ empty('inbox', 'No applications yet', 'Student applications will appear here as soon as they are submitted.') }}{% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">Expiring this week</h5><a href="{{ url_for('admin.passes', sort='expiry', status='Active') }}" class="small fw-bold">All passes</a></div>
+      {% if expiring %}
+      <ul class="timeline">
+        {% for p in expiring %}
+        <li><div class="t-dot k-warning"><i class="bi bi-alarm"></i></div><div class="t-body"><b>{{ p.application.applicant_name }}</b>
+          <p>{{ p.pass_code }} · {{ p.route.route_number }}</p><small>Expires {{ p.expiry_date|dt }} ({{ p.days_left }} day{{ 's' if p.days_left != 1 }})</small></div></li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty('calendar-check', 'Nothing expiring', 'No active passes expire in the next 7 days.') }}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  const data = {{ chart|tojson }};
+  Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+  Chart.defaults.color = "#64748b";
+  const grid = { color: "rgba(148,163,184,.15)", drawTicks: false };
+  const tooltip = { backgroundColor: "#0f172a", padding: 10, cornerRadius: 10, displayColors: false, titleFont: { weight: "700" } };
+
+  new Chart(document.getElementById("chMonthly"), {
+    type: "bar",
+    data: { labels: data.months, datasets: [{ label: "Applications", data: data.monthly, backgroundColor: "#257de0",
+            hoverBackgroundColor: "#1d64b8", borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "bottom", maxBarThickness: 38 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip },
+               scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0, padding: 8 }, grid, border: { display: false } } } }
+  });
+
+  const rc = document.getElementById("chRoutes");
+  if (rc) new Chart(rc, {
+    type: "bar",
+    data: { labels: data.routes, datasets: [{ label: "Applications", data: data.route_counts, backgroundColor: "#257de0",
+            hoverBackgroundColor: "#1d64b8", borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: "left", maxBarThickness: 22 }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip },
+               scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid, border: { display: false } }, y: { grid: { display: false } } } }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+<aside class="auth-side {{ 'admin' if admin }}">
+  <a class="brand" href="{{ url_for('public.index') }}"><span class="brand-mark"><i class="bi bi-bus-front-fill"></i></span>Digital Bus Pass</a>
+  <div>
+    {% if admin %}
+      <h2 class="mb-3">Admin Console</h2>
+      <p class="opacity-75 mb-4 fs-6">Verify applications, manage routes and issue digital passes — all from one secure dashboard.</p>
+      <div class="auth-points">
+        <div><i class="bi bi-shield-check"></i>Review documents and approve in one click</div>
+        <div><i class="bi bi-bar-chart-fill"></i>Live statistics and charts</div>
+        <div><i class="bi bi-signpost-split-fill"></i>Manage routes, fares and availability</div>
+      </div>
+    {% else %}
+      <h2 class="mb-3">Your bus pass,<br>always in your pocket.</h2>
+      <p class="opacity-75 mb-4 fs-6">Apply online, track your status and carry a QR-verified digital pass.</p>
+      <div class="auth-card-3d">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <b><i class="bi bi-bus-front-fill me-1"></i>BUS PASS</b><span class="badge bg-white text-success rounded-pill">● ACTIVE</span></div>
+        <small class="opacity-75 d-block">Route</small><b>Central Bus Stand → AITM Campus</b>
+        <div class="d-flex justify-content-between mt-3"><div><small class="opacity-75 d-block">Validity</small><b>Quarterly</b></div><div class="text-end"><small class="opacity-75 d-block">Expires</small><b>28 Feb 2027</b></div></div>
+      </div>
+    {% endif %}
+  </div>
+  <small class="opacity-50">© {{ now.year }} Digital Bus Pass System</small>
+</aside>

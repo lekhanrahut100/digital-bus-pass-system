@@ -1,0 +1,68 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import csrf, field with context %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+{% set f = request.form if request.method == 'POST' else {} %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-x text-center">
+      <div class="avatar lg mx-auto mb-3" style="width:96px;height:96px;font-size:2rem;border-radius:28px">{{ s.initials }}</div>
+      <h4 class="mb-0">{{ s.name }}</h4>
+      <p class="text-muted mb-3">{{ s.email }}</p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <span class="chip"><i class="bi bi-calendar3"></i>Joined {{ s.created_at|dt('%b %Y') }}</span>
+        <span class="chip" style="{{ '' if s.profile_complete else 'background:#fffbeb;color:#b45309' }}"><i class="bi bi-{{ 'check-circle' if s.profile_complete else 'exclamation-circle' }}"></i>Profile {{ 'complete' if s.profile_complete else 'incomplete' }}</span>
+      </div>
+      <hr class="my-4">
+      <div class="kv text-start" style="grid-template-columns: 1fr 1fr">
+        <div><small>Applications</small><b>{{ s.applications.count() }}</b></div>
+        <div><small>Passes</small><b>{{ s.passes.count() }}</b></div>
+      </div>
+    </div>
+
+    <div class="card-x mt-4" id="security">
+      <h5 class="card-title mb-3"><i class="bi bi-shield-lock me-1 text-primary"></i>Change Password</h5>
+      <form method="post" action="{{ url_for('student.change_password') }}" class="needs-validation d-grid gap-3" novalidate>
+        {{ csrf() }}
+        <div><label class="form-label" for="cp">Current password</label><input id="cp" type="password" name="current_password" class="form-control" required autocomplete="current-password"><div class="invalid-feedback">Enter your current password.</div></div>
+        <div><label class="form-label" for="np">New password</label><input id="np" type="password" name="new_password" class="form-control" required minlength="8" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}" data-strength="#npbar" autocomplete="new-password">
+          <div class="pw-meter"><span id="npbar"></span></div><div class="invalid-feedback">At least 8 characters with letters and numbers.</div></div>
+        <div><label class="form-label" for="np2">Confirm new password</label><input id="np2" type="password" name="confirm_password" class="form-control" required data-match="#np" autocomplete="new-password"><div class="invalid-feedback">Passwords do not match.</div></div>
+        <button class="btn btn-soft" data-loading-text="Updating…">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <form method="post" class="card-x needs-validation" novalidate>
+      {{ csrf() }}
+      <div class="form-step"><span class="n"><i class="bi bi-person"></i></span><h5>Personal Information</h5></div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">{{ field('name', 'Full name', f.get('name', s.name), errors, icon='person', required=True, attrs='minlength=3 maxlength=120') }}</div>
+        <div class="col-md-6"><label class="form-label">Email address</label><div class="input-icon"><i class="bi bi-envelope"></i><input class="form-control" value="{{ s.email }}" disabled></div><div class="form-text">Email can't be changed. It's your login ID.</div></div>
+        <div class="col-md-6">{{ field('mobile', 'Mobile number', f.get('mobile', s.mobile), errors, type='tel', icon='phone', required=True, attrs='pattern=[6-9][0-9]{9} maxlength=10 inputmode=numeric') }}</div>
+        <div class="col-md-3">{{ field('dob', 'Date of birth', f.get('dob', s.dob.isoformat() if s.dob else ''), errors, type='date', attrs='max=' ~ now.strftime('%Y-%m-%d')) }}</div>
+        <div class="col-md-3"><label class="form-label" for="f-gender">Gender</label>
+          {% set g = f.get('gender', s.gender or '') %}
+          <select id="f-gender" name="gender" class="form-select"><option value="">Select</option>{% for o in ['Female','Male','Other','Prefer not to say'] %}<option {{ 'selected' if g == o }}>{{ o }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label" for="f-address">Address</label><textarea id="f-address" name="address" rows="2" class="form-control" maxlength="300" placeholder="House no., street, area, city">{{ f.get('address', s.address or '') }}</textarea></div>
+      </div>
+
+      <div class="form-step"><span class="n"><i class="bi bi-mortarboard"></i></span><h5>College Details</h5></div>
+      <div class="row g-3">
+        <div class="col-md-8">{{ field('college_name', 'College name', f.get('college_name', s.college_name or ''), errors, icon='building', placeholder='e.g. Angadi Institute of Technology and Management', attrs='maxlength=200') }}</div>
+        <div class="col-md-4">{{ field('college_student_id', 'Student ID / USN', f.get('college_student_id', s.college_student_id or ''), errors, icon='person-badge', placeholder='e.g. 2AG24BC008', attrs='maxlength=50') }}</div>
+        <div class="col-md-8">{{ field('course', 'Course', f.get('course', s.course or ''), errors, icon='book', placeholder='e.g. BCA', attrs='maxlength=100') }}</div>
+        <div class="col-md-4"><label class="form-label" for="f-year">Year of study</label>
+          {% set y = f.get('year_of_study', s.year_of_study or '') %}
+          <select id="f-year" name="year_of_study" class="form-select"><option value="">Select</option>{% for o in ['1st Year','2nd Year','3rd Year','4th Year','5th Year'] %}<option {{ 'selected' if y == o }}>{{ o }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-glass">Cancel</a>
+        <button class="btn btn-grad" data-loading-text="Saving…"><i class="bi bi-check2 me-1"></i>Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

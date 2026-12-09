@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pass_card with context %}
+{% block title %}Verify Bus Pass{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+{% include "_simple_nav.html" %}
+<main class="container" style="padding-top: 120px; padding-bottom: 60px">
+  <div class="verify-result">
+    {% if bus_pass %}
+      {% set p = bus_pass %}{% set a = p.application %}{% set st = p.effective_status %}
+      {% if st == 'Active' %}
+        <div class="verify-banner ok"><i class="bi bi-patch-check-fill"></i><div><h4 class="text-white mb-0">Valid Bus Pass</h4><span class="opacity-75">This pass is genuine and active until {{ p.expiry_date|dt }}.</span></div></div>
+      {% else %}
+        <div class="verify-banner bad"><i class="bi bi-x-octagon-fill"></i><div><h4 class="text-white mb-0">Pass Not Valid — {{ st }}</h4><span class="opacity-75">{{ 'This pass expired on ' ~ (p.expiry_date|dt) ~ '.' if st == 'Expired' else 'This pass has been ' ~ st|lower ~ ' by the administrator.' }}</span></div></div>
+      {% endif %}
+      <div class="pass-scene">
+        {# Verification is public: show the photo only to logged-in owners/admins; others see initials. #}
+        {% set show_photo = me_admin or (me_student and me_student.id == p.student_id) %}
+        <div class="bus-pass {{ 'invalid' if st != 'Active' }}" data-stamp="{{ st|upper }}" data-tilt="6">
+          <div class="bp-head"><div style="position:relative;z-index:1"><h4><i class="bi bi-bus-front-fill me-2"></i>PASS VERIFICATION</h4><small>Checked {{ now.strftime('%d %b %Y, %I:%M %p') }}</small></div>
+            <span class="bp-status" style="color: {{ '#047857' if st == 'Active' else '#b91c1c' }}">● {{ st|upper }}</span></div>
+          <div class="bp-body">
+            {% set photo = a.document('photo') %}
+            {% if photo and show_photo %}<img class="bp-photo" src="{{ url_for('serve_document', doc_id=photo.id) }}" alt="Photo of pass holder" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'bp-photo',textContent:'{{ p.student.initials }}'}))">{% else %}<div class="bp-photo">{{ p.student.initials }}</div>{% endif %}
+            <div class="bp-fields">
+              <div class="wide"><small>Pass holder</small><b class="fs-5">{{ a.applicant_name }}</b></div>
+              <div><small>Pass ID</small><b>{{ p.pass_code }}</b></div>
+              <div><small>Student ID</small><b>{{ a.college_student_id }}</b></div>
+              <div class="wide"><small>College</small><b>{{ a.college_name }}</b></div>
+              <div><small>Route</small><b>{{ p.route.route_number }}</b></div>
+              <div><small>Pass type</small><b>{{ a.pass_type }}</b></div>
+              <div><small>From</small><b>{{ a.start_location }}</b></div>
+              <div><small>To</small><b>{{ a.destination }}</b></div>
+            </div>
+          </div>
+          <div class="bp-foot"><div class="bp-dates">
+            <div><small>Issued</small><b>{{ p.issue_date|dt }}</b></div>
+            <div><small>Expires</small><b>{{ p.expiry_date|dt }}</b></div>
+            <div><small>Status</small><b>{{ st }}</b></div></div></div>
+        </div>
+      </div>
+      <p class="text-center text-muted small mt-4"><i class="bi bi-shield-lock me-1"></i>This page is generated live from the Digital Bus Pass System records.</p>
+    {% else %}
+      {% if not lookup %}
+        <div class="verify-banner bad"><i class="bi bi-question-octagon-fill"></i><div><h4 class="text-white mb-0">Pass Not Found</h4><span class="opacity-75">This verification link is invalid. The pass may not exist.</span></div></div>
+      {% endif %}
+      <div class="card-x text-center p-5">
+        <div class="empty pb-0 pt-0"><div class="e-ic"><i class="bi bi-qr-code-scan"></i></div>
+          <h4>Verify a bus pass</h4><p>Scan the QR code on a pass, or enter its Pass ID below.</p></div>
+        <form method="get" action="{{ url_for('public.verify_lookup') }}" class="d-flex gap-2 mx-auto" style="max-width:420px">
+          <input name="code" class="form-control" placeholder="e.g. DBP-2612-A1B2C3" required aria-label="Pass ID" value="{{ request.args.get('code','') }}">
+          <button class="btn btn-grad">Verify</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

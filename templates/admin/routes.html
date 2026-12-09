@@ -1,0 +1,43 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import empty, csrf with context %}
+{% block title %}Routes{% endblock %}
+{% block page_title %}Route Management{% endblock %}
+{% block top_actions %}<a href="{{ url_for('admin.route_new') }}" class="btn btn-grad"><i class="bi bi-plus-lg me-1"></i><span class="d-none d-sm-inline">Add Route</span></a>{% endblock %}
+{% block content %}
+<div class="card-x">
+  <form method="get" class="filter-bar mb-3">
+    <div class="input-icon flex-fill" style="min-width: 220px"><i class="bi bi-search"></i><input name="q" value="{{ q }}" class="form-control" placeholder="Search route number or stop…" aria-label="Search routes"></div>
+    <select name="availability" class="form-select w-auto" data-autosubmit aria-label="Availability">
+      <option value="">All routes</option><option value="active" {{ 'selected' if availability == 'active' }}>Available</option><option value="inactive" {{ 'selected' if availability == 'inactive' }}>Unavailable</option></select>
+    <button class="btn btn-soft">Search</button>
+    {% if q or availability %}<a href="{{ url_for('admin.routes') }}" class="btn btn-glass">Reset</a>{% endif %}
+  </form>
+  {% if routes %}
+  <div class="table-responsive"><table class="table-x">
+    <thead><tr><th>Route</th><th>Start → Destination</th><th>Distance</th><th>Monthly</th><th>Quarterly</th><th>Yearly</th><th>Applications</th><th>Availability</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for r in routes %}
+    <tr>
+      <td><span class="chip">{{ r.route_number }}</span></td>
+      <td><b>{{ r.start_point }}</b> <i class="bi bi-arrow-right text-primary"></i> <b>{{ r.destination }}</b>{% if r.via %}<small class="d-block text-muted">via {{ r.via }}</small>{% endif %}</td>
+      <td>{{ ('%g km'|format(r.distance_km)) if r.distance_km else '—' }}</td>
+      <td>{{ r.fare_monthly|money }}</td><td>{{ r.fare_quarterly|money }}</td><td>{{ r.fare_yearly|money }}</td>
+      <td>{{ usage.get(r.id, 0) }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin.route_toggle', route_id=r.id) }}">{{ csrf() }}
+          <div class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="sw{{ r.id }}" {{ 'checked' if r.is_active }} onchange="this.form.requestSubmit()" aria-label="Toggle availability of {{ r.route_number }}">
+            <label class="form-check-label small fw-semibold" for="sw{{ r.id }}">{{ 'Available' if r.is_active else 'Unavailable' }}</label></div></form>
+      </td>
+      <td class="text-end text-nowrap">
+        <a href="{{ url_for('admin.route_edit', route_id=r.id) }}" class="btn btn-soft btn-icon" aria-label="Edit {{ r.route_number }}"><i class="bi bi-pencil"></i></a>
+        <form method="post" action="{{ url_for('admin.route_delete', route_id=r.id) }}" class="d-inline" data-confirm="Route {{ r.route_number }} ({{ r.start_point }} → {{ r.destination }}) will be permanently deleted." data-confirm-title="Delete route?" data-confirm-btn="Delete">
+          {{ csrf() }}<button class="btn btn-soft-danger btn-icon" aria-label="Delete {{ r.route_number }}"><i class="bi bi-trash3"></i></button></form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {{ empty('signpost-split', 'No routes found', 'Add your first bus route so students can apply.' if not q else 'Try a different search.', url_for('admin.route_new'), 'Add Route') }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import empty, csrf with context %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<div class="card-x" style="max-width: 860px">
+  <div class="card-head"><h5 class="card-title">All notifications</h5>
+    {% if me_student.unread_count %}
+    <form method="post" action="{{ url_for('student.read_all') }}">{{ csrf() }}<button class="btn btn-soft btn-sm"><i class="bi bi-check2-all me-1"></i>Mark all as read</button></form>
+    {% endif %}</div>
+  {% if notes %}
+  <ul class="timeline">
+    {% for n in notes %}
+    <li style="{{ '' if n.is_read else 'background:#f5f3ff;border-radius:14px;padding:.7rem;margin-bottom:.4rem' }}">
+      <div class="t-dot k-{{ n.kind }}"><i class="bi bi-{{ {'success':'check-lg','danger':'x-lg','warning':'exclamation-lg'}.get(n.kind, 'bell') }}"></i></div>
+      <div class="t-body flex-fill"><a href="{{ url_for('student.open_notification', nid=n.id) }}" class="text-reset"><b>{{ n.title }}{% if not n.is_read %} <span class="badge rounded-pill text-bg-primary" style="font-size:.6rem">NEW</span>{% endif %}</b></a>
+        <p>{{ n.message }}</p><small>{{ n.created_at|ago }} · {{ n.created_at|dt('%d %b %Y, %H:%M') }} UTC</small></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    {{ empty('bell-slash', 'No notifications yet', "We'll let you know when there's an update on your application or pass.") }}
+  {% endif %}
+</div>
+{% endblock %}

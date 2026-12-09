@@ -1,0 +1,140 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, empty with context %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block top_actions %}<a href="{{ url_for('student.apply') }}" class="btn btn-grad d-none d-sm-inline-flex"><i class="bi bi-plus-lg me-1"></i>Apply for Pass</a>{% endblock %}
+{% block content %}
+
+<div class="welcome mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-md-8">
+      <small class="opacity-75 fw-semibold">{{ now.strftime('%A, %d %B %Y') }}</small>
+      <h2 class="mt-1 mb-2">Hello, {{ s.name.split()[0] }} 👋</h2>
+      <p class="mb-0 opacity-75">
+        {% if latest_app and latest_app.awaiting_payment %}Good news! Application {{ latest_app.app_code }} is approved. Pay {{ latest_app.amount|money }} to get your pass instantly.
+        {% elif active_pass %}Your pass {{ active_pass.pass_code }} is active for {{ active_pass.days_left }} more day{{ 's' if active_pass.days_left != 1 }}.
+        {% elif latest_app and latest_app.status == 'Pending' %}Your application {{ latest_app.app_code }} is being reviewed. We'll notify you soon.
+        {% elif not s.profile_complete %}Complete your profile to speed up your bus pass application.
+        {% else %}You don't have an active pass. Apply now — it only takes a few minutes.{% endif %}
+      </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+      {% if latest_app and latest_app.awaiting_payment %}<a href="{{ url_for('student.application_detail', app_id=latest_app.id) }}" class="btn btn-light btn-lg"><i class="bi bi-credit-card me-1"></i>Pay {{ latest_app.amount|money }}</a>
+      {% elif active_pass %}<a href="{{ url_for('student.view_pass', code=active_pass.pass_code) }}" class="btn btn-light btn-lg"><i class="bi bi-qr-code me-1"></i>Show My Pass</a>
+      {% elif not s.profile_complete %}<a href="{{ url_for('student.profile') }}" class="btn btn-light btn-lg"><i class="bi bi-person-fill me-1"></i>Complete Profile</a>
+      {% else %}<a href="{{ url_for('student.apply') }}" class="btn btn-light btn-lg"><i class="bi bi-plus-circle me-1"></i>Apply Now</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for label, val, icon, cls in [('Total Applications', stats.total, 'file-earmark-text-fill', 'ic-indigo'),
+                                   ('Approved Applications', stats.approved, 'patch-check-fill', 'ic-green'),
+                                   ('Pending Applications', stats.pending, 'hourglass-split', 'ic-amber'),
+                                   ('Active Bus Passes', stats.active, 'qr-code', 'ic-violet')] %}
+  <div class="col-6 col-xl-3">
+    <div class="card-x stat-card hover-lift"><div class="s-ic {{ cls }}"><i class="bi bi-{{ icon }}"></i></div>
+      <div class="s-val" data-count="{{ val }}">{{ val }}</div><div class="s-lbl">{{ label }}</div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8 d-grid gap-4">
+    {# Active pass + application status #}
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="card-x h-100">
+          <div class="card-head"><h5 class="card-title">Active Bus Pass</h5>{% if active_pass %}{{ status('Active') }}{% endif %}</div>
+          {% if active_pass %}
+            {% set a = active_pass.application %}
+            <div class="pass-mini" data-tilt="8">
+              <div class="d-flex justify-content-between"><div><small>Pass ID</small><b>{{ active_pass.pass_code }}</b></div><i class="bi bi-qr-code fs-2"></i></div>
+              <div class="mt-3"><small>Route {{ active_pass.route.route_number }}</small><b>{{ a.start_location }} → {{ a.destination }}</b></div>
+              <div class="d-flex justify-content-between mt-3"><div><small>Valid until</small><b>{{ active_pass.expiry_date|dt }}</b></div><div class="text-end"><small>Days left</small><b>{{ active_pass.days_left }}</b></div></div>
+              <div class="progress mt-3" role="progressbar" aria-label="Validity remaining" aria-valuenow="{{ active_pass.progress_pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ active_pass.progress_pct }}%"></div></div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+              <a href="{{ url_for('student.view_pass', code=active_pass.pass_code) }}" class="btn btn-soft flex-fill"><i class="bi bi-eye me-1"></i>View</a>
+              <a href="{{ url_for('student.pass_pdf', code=active_pass.pass_code) }}" class="btn btn-soft flex-fill"><i class="bi bi-download me-1"></i>PDF</a>
+            </div>
+          {% else %}
+            {{ empty('qr-code', 'No active pass', 'Once your application is approved, your digital pass will appear here.', url_for('student.apply'), 'Apply for a Pass') }}
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card-x h-100">
+          <div class="card-head"><h5 class="card-title">Application Status</h5>{% if latest_app %}{{ status(latest_app.stage_label) }}{% endif %}</div>
+          {% if latest_app %}
+            {% set st = latest_app.status %}
+            <div class="tracker">
+              <div class="bar" style="width: {{ '84%' if st != 'Pending' else '42%' }}"></div>
+              <div class="tk done"><i class="bi bi-send-fill"></i><span>Submitted</span></div>
+              <div class="tk done"><i class="bi bi-search"></i><span>Review</span></div>
+              <div class="tk {{ 'done' if st == 'Approved' else 'fail' if st == 'Rejected' }}"><i class="bi bi-{{ 'x-lg' if st == 'Rejected' else 'patch-check-fill' }}"></i><span>{{ 'Rejected' if st == 'Rejected' else 'Approved' }}</span></div>
+            </div>
+            <div class="kv mt-3" style="grid-template-columns: 1fr 1fr">
+              <div><small>Application</small><b>{{ latest_app.app_code }}</b></div>
+              <div><small>Submitted</small><b>{{ latest_app.submitted_at|dt }}</b></div>
+              <div><small>Route</small><b>{{ latest_app.route.route_number }}</b></div>
+              <div><small>Validity</small><b>{{ latest_app.validity }}</b></div>
+            </div>
+            {% if latest_app.admin_remarks %}<div class="remarks {{ 'danger' if st == 'Rejected' else 'success' }} mt-3 small"><b>Admin remarks:</b> {{ latest_app.admin_remarks }}</div>{% endif %}
+            <a href="{{ url_for('student.application_detail', app_id=latest_app.id) }}" class="btn {{ 'btn-grad' if latest_app.awaiting_payment else 'btn-soft' }} w-100 mt-3">{{ 'Pay now · ' ~ (latest_app.amount|money) if latest_app.awaiting_payment else 'View details' }}</a>
+          {% else %}
+            {{ empty('file-earmark-plus', 'No applications yet', 'Start your first bus pass application.', url_for('student.apply'), 'Start Application') }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Recent activity #}
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">Recent Applications</h5><a href="{{ url_for('student.applications') }}" class="small fw-bold">View all</a></div>
+      {% if recent %}
+      <div class="table-responsive"><table class="table-x">
+        <thead><tr><th>Application</th><th>Route</th><th>Validity</th><th>Submitted</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for a in recent %}
+          <tr data-href="{{ url_for('student.application_detail', app_id=a.id) }}">
+            <td><b>{{ a.app_code }}</b></td><td>{{ a.route.route_number }} <small class="text-muted d-block">{{ a.start_location }} → {{ a.destination }}</small></td>
+            <td>{{ a.validity }}</td><td>{{ a.submitted_at|dt }}</td><td>{{ status(a.status) }}</td></tr>
+        {% endfor %}
+        </tbody></table></div>
+      {% else %}
+        {{ empty('clock-history', 'No activity yet', 'Your applications will show up here.') }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">My Profile</h5><a href="{{ url_for('student.profile') }}" class="btn btn-soft btn-sm"><i class="bi bi-pencil"></i> Edit</a></div>
+      <div class="d-flex align-items-center gap-3 mb-3"><div class="avatar lg">{{ s.initials }}</div>
+        <div class="min-w-0"><b class="d-block fs-5 text-truncate">{{ s.name }}</b><small class="text-muted">{{ s.college_student_id or 'Student ID not set' }}</small></div></div>
+      <div class="kv" style="grid-template-columns: 1fr">
+        <div><small>Email</small><b>{{ s.email }}</b></div>
+        <div><small>Mobile</small><b>{{ s.mobile }}</b></div>
+        <div><small>College</small><b>{{ s.college_name or '—' }}</b></div>
+        <div><small>Course</small><b>{{ s.course or '—' }}{% if s.year_of_study %} · {{ s.year_of_study }}{% endif %}</b></div>
+      </div>
+      {% if not s.profile_complete %}<div class="remarks mt-3 small"><i class="bi bi-info-circle me-1"></i>Add your college details to auto-fill applications.</div>{% endif %}
+    </div>
+
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">Notifications</h5>
+        {% if s.unread_count %}<form method="post" action="{{ url_for('student.read_all') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn btn-link btn-sm p-0 fw-bold text-decoration-none">Mark all read</button></form>{% endif %}</div>
+      {% if notes %}
+      <ul class="timeline">
+        {% for n in notes %}
+        <li><div class="t-dot k-{{ n.kind }}"><i class="bi bi-{{ {'success':'check-lg','danger':'x-lg','warning':'exclamation-lg'}.get(n.kind, 'bell') }}"></i></div>
+          <div class="t-body"><a href="{{ url_for('student.open_notification', nid=n.id) }}" class="text-reset"><b>{{ n.title }}{% if not n.is_read %} <span class="badge rounded-pill text-bg-primary" style="font-size:.6rem">NEW</span>{% endif %}</b></a>
+            <p>{{ n.message }}</p><small>{{ n.created_at|ago }}</small></div></li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty('bell-slash', 'No notifications', "You're all caught up.") }}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, csrf with context %}
+{% block title %}Application {{ a.app_code }}{% endblock %}
+{% block page_title %}Application {{ a.app_code }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('student.applications') }}">Applications</a> / {{ a.app_code }}{% endblock %}
+{% block content %}
+{% set st = a.status %}
+<div class="row g-4">
+  <div class="col-xl-8 d-grid gap-4">
+    <div class="card-x">
+      <div class="card-head"><h5 class="card-title">Progress</h5>{{ status(a.stage_label) }}</div>
+      {% set paid = a.paid_payment %}
+      <div class="tracker">
+        {% if PAYMENTS_ENABLED %}<div class="bar" style="width: {{ '84%' if a.bus_pass else '56%' if st == 'Approved' else '28%' if st == 'Pending' else '56%' }}"></div>
+        {% else %}<div class="bar" style="width: {{ '84%' if st != 'Pending' else '42%' }}"></div>{% endif %}
+        <div class="tk done"><i class="bi bi-send-fill"></i><span>Submitted<br><small class="text-muted fw-normal">{{ a.submitted_at|dt }}</small></span></div>
+        <div class="tk done"><i class="bi bi-search"></i><span>Under review</span></div>
+        <div class="tk {{ 'done' if st == 'Approved' else 'fail' if st == 'Rejected' }}"><i class="bi bi-{{ 'x-lg' if st == 'Rejected' else 'patch-check-fill' }}"></i>
+          <span>{{ 'Rejected' if st == 'Rejected' else 'Approved' }}{% if a.reviewed_at %}<br><small class="text-muted fw-normal">{{ a.reviewed_at|dt }}</small>{% endif %}</span></div>
+        {% if st != 'Rejected' and PAYMENTS_ENABLED %}
+        <div class="tk {{ 'done' if a.bus_pass }}"><i class="bi bi-credit-card-fill"></i>
+          <span>Paid &amp; issued{% if paid %}<br><small class="text-muted fw-normal">{{ paid.paid_at|dt }}</small>{% endif %}</span></div>
+        {% endif %}
+      </div>
+      {% if st == 'Pending' %}
+        <div class="remarks mt-3"><i class="bi bi-hourglass-split me-1"></i>Your application is waiting for admin verification. You'll get a notification as soon as it's reviewed.</div>
+      {% elif a.awaiting_payment %}
+        <div class="remarks success mt-3"><b><i class="bi bi-patch-check-fill me-1"></i>Approved.</b> {{ a.admin_remarks or '' }}</div>
+        <div class="card-x pay-cta mt-3 d-flex flex-wrap align-items-center gap-3 shadow-none">
+          <div class="flex-fill"><div class="small-caps">Payment due</div><div class="fs-3 fw-800 text-gradient">{{ a.amount|money }}</div>
+            <small class="text-muted">Pay online with UPI, card or net banking. Your pass is generated instantly.</small></div>
+          <form method="post" action="{{ url_for('student.pay', app_id=a.id) }}" data-loader="Opening secure checkout…">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-grad btn-lg" data-loading-text="Please wait…"><i class="bi bi-lock-fill me-1"></i>Pay Now</button></form>
+        </div>
+        {% set last = a.payments|first %}
+        {% if last and last.status == 'Failed' %}<p class="small text-danger mt-2 mb-0"><i class="bi bi-exclamation-circle"></i> Last attempt failed: {{ last.failure_reason }}</p>{% endif %}
+      {% elif st == 'Approved' %}
+        <div class="remarks success mt-3"><b><i class="bi bi-patch-check-fill me-1"></i>Approved{{ ' and paid' if paid }}.</b> {{ a.admin_remarks or '' }}
+          {% if paid %}<div class="mt-1"><a href="{{ url_for('student.payment_receipt', pid=paid.id) }}" class="fw-bold">View receipt {{ paid.receipt_no }}</a></div>{% endif %}</div>
+      {% else %}
+        <div class="remarks danger mt-3"><b><i class="bi bi-x-octagon-fill me-1"></i>Rejected — admin remarks:</b><br>{{ a.admin_remarks }}
+          <div class="mt-2"><a href="{{ url_for('student.apply') }}" class="btn btn-sm btn-danger">Fix and apply again</a></div></div>
+      {% endif %}
+    </div>
+
+    <div class="card-x">
+      <h5 class="card-title mb-3">Application Details</h5>
+      <div class="kv">
+        <div><small>Applicant</small><b>{{ a.applicant_name }}</b></div>
+        <div><small>Student ID</small><b>{{ a.college_student_id }}</b></div>
+        <div><small>College</small><b>{{ a.college_name }}</b></div>
+        <div><small>Course</small><b>{{ a.course or '—' }} {{ ('· ' ~ a.year_of_study) if a.year_of_study }}</b></div>
+        <div><small>Route</small><b>{{ a.route.route_number }}</b></div>
+        <div><small>From</small><b>{{ a.start_location }}</b></div>
+        <div><small>To</small><b>{{ a.destination }}</b></div>
+        <div><small>Validity</small><b>{{ a.validity }}</b></div>
+        <div><small>Pass type</small><b>{{ a.pass_type }}</b></div>
+        <div><small>Fare</small><b>{{ a.amount|money }}</b></div>
+      </div>
+    </div>
+
+    <div class="card-x">
+      <h5 class="card-title mb-3">Uploaded Documents</h5>
+      <div class="row g-3">
+        {% for d in a.documents %}
+        <div class="col-md-6"><div class="doc-item">
+          <div class="d-ic k-info">{% if d.is_image %}<img src="{{ url_for('serve_document', doc_id=d.id) }}" alt="">{% else %}<i class="bi bi-file-earmark-pdf-fill"></i>{% endif %}</div>
+          <div class="flex-fill min-w-0"><b class="small d-block">{{ d.label }}</b><small class="text-muted d-block text-truncate">{{ d.original_name }} · {{ d.size_label }}</small>
+            <small class="text-success fw-semibold"><i class="bi bi-cloud-check-fill"></i> Uploaded</small></div>
+          <a href="{{ url_for('serve_document', doc_id=d.id) }}" target="_blank" class="btn btn-soft btn-icon" aria-label="Open {{ d.label }}"><i class="bi bi-box-arrow-up-right"></i></a>
+        </div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4 d-grid gap-4 align-content-start">
+    {% if a.bus_pass %}
+    <div class="card-x">
+      <h5 class="card-title mb-3">Your Digital Pass</h5>
+      {% set p = a.bus_pass %}
+      <div class="pass-mini {{ '' if p.is_valid else 'off' }}" data-tilt="8">
+        <div class="d-flex justify-content-between"><div><small>Pass ID</small><b>{{ p.pass_code }}</b></div><i class="bi bi-qr-code fs-2"></i></div>
+        <div class="d-flex justify-content-between mt-3"><div><small>Valid until</small><b>{{ p.expiry_date|dt }}</b></div><div class="text-end"><small>Status</small><b>{{ p.effective_status }}</b></div></div>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <a href="{{ url_for('student.view_pass', code=p.pass_code) }}" class="btn btn-grad flex-fill"><i class="bi bi-eye me-1"></i>View Pass</a>
+        <a href="{{ url_for('student.pass_pdf', code=p.pass_code) }}" class="btn btn-soft flex-fill"><i class="bi bi-download me-1"></i>PDF</a>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card-x">
+      <h5 class="card-title mb-3">Need help?</h5>
+      <p class="small text-muted">If something looks wrong, contact the transport office with your application ID <b>{{ a.app_code }}</b>.</p>
+      <a href="{{ url_for('public.index') }}#contact" class="btn btn-soft w-100 mb-2"><i class="bi bi-chat-dots me-1"></i>Contact support</a>
+      {% if st == 'Pending' %}
+      <form method="post" action="{{ url_for('student.withdraw', app_id=a.id) }}" data-confirm="This will delete application {{ a.app_code }} and its uploaded documents. You can apply again afterwards." data-confirm-title="Withdraw application?" data-confirm-btn="Withdraw">
+        {{ csrf() }}<button class="btn btn-soft-danger w-100" data-loading-text="Withdrawing…"><i class="bi bi-trash3 me-1"></i>Withdraw application</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

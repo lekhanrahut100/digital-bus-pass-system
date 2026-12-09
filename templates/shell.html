@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{# Dashboard layout shared by the student and admin areas. #}
+{% set is_admin = request.blueprint == 'admin' %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar {{ 'admin' if is_admin }}" aria-label="Main navigation">
+    <a href="{{ url_for('admin.dashboard' if is_admin else 'student.dashboard') }}" class="brand">
+      <span class="brand-mark"><i class="bi bi-bus-front-fill"></i></span>
+      <span>Digital Bus Pass{% if is_admin %}<small class="d-block" style="font-size:.68rem;color:#818cf8;font-weight:700;letter-spacing:.1em">ADMIN CONSOLE</small>{% endif %}</span>
+    </a>
+    <nav class="side-nav">
+      {% set ep = request.endpoint %}
+      {% if is_admin %}
+        <div class="side-label">Overview</div>
+        <a class="side-link {{ 'active' if ep == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+        <div class="side-label">Manage</div>
+        <a class="side-link {{ 'active' if ep.startswith('admin.application') or ep in ['admin.approve','admin.reject'] }}" href="{{ url_for('admin.applications') }}"><i class="bi bi-file-earmark-text-fill"></i>Applications{% if pending_count %}<span class="count">{{ pending_count }}</span>{% endif %}</a>
+        <a class="side-link {{ 'active' if ep.startswith('admin.pass') }}" href="{{ url_for('admin.passes') }}"><i class="bi bi-qr-code"></i>Bus Passes</a>
+        {% if PAYMENTS_ENABLED %}<a class="side-link {{ 'active' if ep == 'admin.payments' }}" href="{{ url_for('admin.payments') }}"><i class="bi bi-credit-card-2-front-fill"></i>Payments</a>{% endif %}
+        <a class="side-link {{ 'active' if ep.startswith('admin.route') }}" href="{{ url_for('admin.routes') }}"><i class="bi bi-signpost-split-fill"></i>Routes</a>
+        <a class="side-link {{ 'active' if ep.startswith('admin.student') }}" href="{{ url_for('admin.students') }}"><i class="bi bi-people-fill"></i>Students</a>
+        <a class="side-link {{ 'active' if ep.startswith('admin.message') }}" href="{{ url_for('admin.messages') }}"><i class="bi bi-envelope-fill"></i>Messages{% if unread_messages %}<span class="count">{{ unread_messages }}</span>{% endif %}</a>
+        <div class="side-label">Tools</div>
+        <a class="side-link" href="{{ url_for('public.verify_lookup') }}" target="_blank"><i class="bi bi-patch-check-fill"></i>Verify a Pass</a>
+      {% else %}
+        <div class="side-label">Menu</div>
+        <a class="side-link {{ 'active' if ep == 'student.dashboard' }}" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2-fill"></i>Dashboard</a>
+        <a class="side-link {{ 'active' if ep == 'student.apply' }}" href="{{ url_for('student.apply') }}"><i class="bi bi-plus-circle-fill"></i>Apply for Pass</a>
+        <a class="side-link {{ 'active' if ep in ['student.applications','student.application_detail'] }}" href="{{ url_for('student.applications') }}"><i class="bi bi-hourglass-split"></i>Application Status</a>
+        <a class="side-link {{ 'active' if ep in ['student.passes','student.view_pass'] }}" href="{{ url_for('student.passes') }}"><i class="bi bi-qr-code"></i>My Bus Passes</a>
+        {% if PAYMENTS_ENABLED %}<a class="side-link {{ 'active' if ep in ['student.payments','student.payment_receipt','student.pay'] }}" href="{{ url_for('student.payments') }}"><i class="bi bi-credit-card-2-front-fill"></i>Payments</a>{% endif %}
+        <a class="side-link {{ 'active' if ep == 'student.routes' }}" href="{{ url_for('student.routes') }}"><i class="bi bi-signpost-split-fill"></i>Routes &amp; Fares</a>
+        <div class="side-label">Account</div>
+        <a class="side-link {{ 'active' if ep == 'student.profile' }}" href="{{ url_for('student.profile') }}"><i class="bi bi-person-fill"></i>My Profile</a>
+        <a class="side-link {{ 'active' if ep == 'student.notifications' }}" href="{{ url_for('student.notifications') }}"><i class="bi bi-bell-fill"></i>Notifications{% if me_student and me_student.unread_count %}<span class="count">{{ me_student.unread_count }}</span>{% endif %}</a>
+      {% endif %}
+    </nav>
+    <div class="side-foot">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        {% set who = me_admin if is_admin else me_student %}
+        <div class="avatar" style="width:36px;height:36px;font-size:.8rem">{{ (who.name[:1] if who else '?')|upper }}</div>
+        <div class="text-truncate"><b class="d-block text-truncate" style="font-size:.85rem">{{ who.name if who }}</b>
+          <small class="{{ 'text-white-50' if is_admin else 'text-muted' }} text-truncate d-block">{{ who.email if who }}</small></div>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}" data-confirm="You will be signed out of your account." data-confirm-title="Log out?" data-confirm-btn="Log out" data-confirm-kind="primary">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-sm w-100 {{ 'btn-outline-light' if is_admin else 'btn-glass' }}" data-loading-text="Signing out…"><i class="bi bi-box-arrow-right me-1"></i>Log out</button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-glass btn-icon d-lg-none" data-toggle-sidebar aria-label="Open menu"><i class="bi bi-list fs-5"></i></button>
+      <div class="me-auto min-w-0">
+        <div class="crumb">{{ 'Admin' if is_admin else 'Student' }} / {% block crumb %}{{ self.page_title() }}{% endblock %}</div>
+        <h1 class="text-truncate">{% block page_title %}{% endblock %}</h1>
+      </div>
+      {% block top_actions %}{% endblock %}
+      {% if not is_admin %}
+      <div class="dropdown">
+        <button class="btn btn-glass btn-icon bell" data-bs-toggle="dropdown" aria-label="Notifications"><i class="bi bi-bell fs-5"></i>
+          {% if me_student and me_student.unread_count %}<span class="dot">{{ me_student.unread_count }}</span>{% endif %}</button>
+        <div class="dropdown-menu dropdown-menu-end p-2 shadow border-0" style="width:340px;border-radius:18px">
+          <div class="d-flex justify-content-between align-items-center px-2 py-1"><b>Notifications</b>
+            <a href="{{ url_for('student.notifications') }}" class="small fw-bold">View all</a></div>
+          {% for n in (me_student.latest_notifications if me_student else []) %}
+            <a class="dropdown-item rounded-3 py-2 text-wrap" href="{{ url_for('student.open_notification', nid=n.id) }}">
+              <div class="d-flex gap-2"><span class="mt-1" style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ '#4f46e5' if not n.is_read else 'transparent' }}"></span>
+              <div><b class="small d-block">{{ n.title }}</b><small class="text-muted">{{ n.created_at|ago }}</small></div></div></a>
+          {% else %}
+            <p class="text-muted small text-center my-3">You're all caught up.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

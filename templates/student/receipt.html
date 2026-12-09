@@ -1,0 +1,41 @@
+{% extends "shell.html" %}
+{% block title %}Receipt {{ payment.receipt_no }}{% endblock %}
+{% block page_title %}Payment Receipt{% endblock %}
+{% block crumb %}<a href="{{ url_for('student.payments') }}">Payments</a> / {{ payment.receipt_no }}{% endblock %}
+{% block content %}
+{% if request.args.get('new') %}
+<div class="verify-banner ok mx-auto" style="max-width:720px"><i class="bi bi-patch-check-fill"></i>
+  <div><h4 class="text-white mb-0">Payment successful</h4><span class="opacity-75">Your digital bus pass has been generated.</span></div>
+  {% if a.bus_pass %}<a href="{{ url_for('student.view_pass', code=a.bus_pass.pass_code) }}" class="btn btn-light fw-bold text-success ms-auto">View my pass</a>{% endif %}
+</div>
+{% endif %}
+<div class="card-x mx-auto print-area" style="max-width:720px">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+    <div class="brand"><span class="brand-mark"><i class="bi bi-bus-front-fill"></i></span>Digital Bus Pass</div>
+    <div class="text-end"><div class="small-caps">Payment receipt</div><b class="fs-5">{{ payment.receipt_no }}</b><br>
+      <span class="badge-status st-paid">Paid</span></div>
+  </div>
+  <div class="kv mb-4">
+    <div><small>Received from</small><b>{{ a.applicant_name }}</b></div>
+    <div><small>Student ID</small><b>{{ a.college_student_id }}</b></div>
+    <div><small>Email</small><b>{{ payment.student.email }}</b></div>
+    <div><small>Paid on</small><b>{{ payment.paid_at|dt('%d %b %Y, %H:%M') }} UTC</b></div>
+    <div><small>Payment via</small><b>{{ payment.provider_label }}{% if payment.method %} · {{ payment.method|upper }}{% endif %}</b></div>
+    <div><small>Transaction ID</small><b>{{ payment.provider_payment_id or '—' }}</b></div>
+  </div>
+  <table class="table-x mb-3">
+    <thead><tr><th>Description</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>
+      <tr><td><b>{{ a.validity }} {{ a.pass_type }} bus pass</b><small class="d-block text-muted">Route {{ a.route.route_number }} · {{ a.start_location }} → {{ a.destination }} · Application {{ a.app_code }}</small></td>
+        <td class="text-end">{{ payment.amount|money }}</td></tr>
+      <tr><td class="fw-800">Total paid</td><td class="text-end fw-800 fs-5">{{ payment.amount|money }}</td></tr>
+    </tbody>
+  </table>
+  {% if a.bus_pass %}<p class="small text-muted mb-0"><i class="bi bi-qr-code me-1"></i>Pass issued: <b>{{ a.bus_pass.pass_code }}</b>, valid {{ a.bus_pass.issue_date|dt }} – {{ a.bus_pass.expiry_date|dt }}.</p>{% endif %}
+  {% if payment.provider == 'test' %}<p class="small fw-semibold mt-2 mb-0" style="color:#b45309"><i class="bi bi-cone-striped"></i> Test-mode payment: no money was charged.</p>{% endif %}
+</div>
+<div class="text-center mt-4 d-flex gap-2 justify-content-center flex-wrap">
+  <button type="button" class="btn btn-soft" data-print><i class="bi bi-printer me-1"></i>Print receipt</button>
+  {% if a.bus_pass %}<a href="{{ url_for('student.view_pass', code=a.bus_pass.pass_code) }}" class="btn btn-grad"><i class="bi bi-qr-code me-1"></i>View bus pass</a>{% endif %}
+</div>
+{% endblock %}

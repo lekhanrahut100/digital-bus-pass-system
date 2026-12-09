@@ -1,0 +1,26 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status, empty with context %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}My Payments{% endblock %}
+{% block content %}
+<div class="card-x">
+  {% if payments %}
+  <div class="table-responsive"><table class="table-x">
+    <thead><tr><th>Receipt</th><th>Application</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for p in payments %}
+      <tr><td><b>{{ p.receipt_no }}</b></td><td>{{ p.application.app_code }}<small class="d-block text-muted">Route {{ p.application.route.route_number }}</small></td>
+        <td class="fw-bold">{{ p.amount|money }}</td>
+        <td>{{ p.provider_label }}{% if p.method %}<small class="d-block text-muted">{{ p.method|upper }}</small>{% endif %}</td>
+        <td>{{ (p.paid_at or p.created_at)|dt }}</td>
+        <td>{{ status('Paid' if p.status == 'Paid' else 'Failed' if p.status == 'Failed' else 'Incomplete') }}
+          {% if p.failure_reason %}<small class="d-block text-muted text-truncate" style="max-width:220px" title="{{ p.failure_reason }}">{{ p.failure_reason }}</small>{% endif %}</td>
+        <td class="text-end">{% if p.status == 'Paid' %}<a href="{{ url_for('student.payment_receipt', pid=p.id) }}" class="btn btn-soft btn-sm">Receipt</a>
+          {% elif p.application.awaiting_payment %}<a href="{{ url_for('student.application_detail', app_id=p.application_id) }}" class="btn btn-grad btn-sm">Pay now</a>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {{ empty('credit-card', 'No payments yet', 'Once the admin approves your application, you can pay the fare online and get your pass instantly.') }}
+  {% endif %}
+</div>
+{% endblock %}

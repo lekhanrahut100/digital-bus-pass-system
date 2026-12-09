@@ -1,0 +1,41 @@
+{% extends "shell.html" %}
+{% from "_macros.html" import status as badge, empty, pager with context %}
+{% block title %}Applications{% endblock %}
+{% block page_title %}Applications{% endblock %}
+{% block content %}
+<div class="card-x">
+  <form method="get" class="filter-bar mb-3">
+    <div class="input-icon flex-fill" style="min-width: 220px"><i class="bi bi-search"></i>
+      <input name="q" value="{{ q }}" class="form-control" placeholder="Search name, application ID, student ID, email…" aria-label="Search applications"></div>
+    <select name="status" class="form-select w-auto" data-autosubmit aria-label="Filter by status">
+      <option value="">All statuses</option>{% for s in ['Pending','Approved','Rejected'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select>
+    <select name="route" class="form-select w-auto" data-autosubmit aria-label="Filter by route">
+      <option value="">All routes</option>{% for r in routes %}<option value="{{ r.id }}" {{ 'selected' if route_id == r.id|string }}>{{ r.route_number }}</option>{% endfor %}</select>
+    <select name="sort" class="form-select w-auto" data-autosubmit aria-label="Sort">
+      {% for k, l in [('newest','Newest first'),('oldest','Oldest first'),('name','Name A–Z'),('status','Status')] %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-soft"><i class="bi bi-funnel me-1"></i>Apply</button>
+    {% if q or status or route_id %}<a href="{{ url_for('admin.applications') }}" class="btn btn-glass">Reset</a>{% endif %}
+  </form>
+
+  {% if page.items %}
+  <div class="table-responsive"><table class="table-x">
+    <thead><tr><th>Student</th><th>Application</th><th>Route</th><th>Validity</th><th>Submitted</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+    <tbody>
+    {% for a in page.items %}
+      <tr data-href="{{ url_for('admin.application_detail', app_id=a.id) }}">
+        <td><div class="cell-user"><div class="avatar">{{ a.student.initials }}</div><div><b>{{ a.applicant_name }}</b><small>{{ a.college_student_id }} · {{ a.student.email }}</small></div></div></td>
+        <td><b>{{ a.app_code }}</b><small class="d-block text-muted">{{ a.pass_type }}</small></td>
+        <td>{{ a.route.route_number }}<small class="d-block text-muted">{{ a.start_location }} → {{ a.destination }}</small></td>
+        <td>{{ a.validity }}<small class="d-block text-muted">{{ a.amount|money }}</small></td>
+        <td>{{ a.submitted_at|dt }}<small class="d-block text-muted">{{ a.submitted_at|ago }}</small></td>
+        <td>{{ badge(a.stage_label) }}</td>
+        <td class="text-end"><a href="{{ url_for('admin.application_detail', app_id=a.id) }}" class="btn btn-sm {{ 'btn-grad' if a.status == 'Pending' else 'btn-soft' }}">{{ 'Review' if a.status == 'Pending' else 'View' }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {{ pager(page, 'admin.applications') }}
+  {% else %}
+    {{ empty('search', 'No applications found', 'Try changing the search or filters.' if (q or status or route_id) else 'Student applications will appear here once submitted.') }}
+  {% endif %}
+</div>
+{% endblock %}

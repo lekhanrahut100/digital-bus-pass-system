@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Home{% endblock %}
+{% block body %}
+
+{# ======================= NAVBAR ======================= #}
+<nav class="navbar navbar-expand-lg nav-public glass">
+  <a class="brand" href="{{ url_for('public.index') }}"><span class="brand-mark"><i class="bi bi-bus-front-fill"></i></span>Digital Bus Pass</a>
+  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Toggle navigation"><i class="bi bi-list fs-3"></i></button>
+  <div class="collapse navbar-collapse" id="navMain">
+    <ul class="navbar-nav mx-auto">
+      <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+      <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+      <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+      <li class="nav-item"><a class="nav-link" href="#how">How It Works</a></li>
+      <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+    </ul>
+    <div class="d-flex flex-wrap gap-2">
+      {% if me_student %}
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-grad"><i class="bi bi-grid-1x2-fill me-1"></i>My Dashboard</a>
+      {% elif me_admin %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-grad"><i class="bi bi-speedometer2 me-1"></i>Admin Console</a>
+      {% else %}
+        <a href="{{ url_for('auth.admin_login') }}" class="btn btn-glass"><i class="bi bi-shield-lock me-1"></i>Admin Login</a>
+        <a href="{{ url_for('auth.student_login') }}" class="btn btn-grad"><i class="bi bi-person-circle me-1"></i>Student Login</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+{# ======================= HERO ======================= #}
+<header class="hero" id="home">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="hero-pill glass"><b>NEW</b> Paperless passes with instant QR verification</span>
+        <h1>Your Journey,<br>Your Pass, <span class="text-gradient">All Digital.</span></h1>
+        <p class="lead">Apply, manage, and access your student bus pass anytime, anywhere — no queues, no paperwork, no waiting at the counter.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="{{ url_for('student.apply') if me_student else url_for('auth.register') }}" class="btn btn-grad btn-lg">Get Your Bus Pass <i class="bi bi-arrow-right ms-1"></i></a>
+          <a href="#features" class="btn btn-glass btn-lg"><i class="bi bi-stars me-1"></i>Explore Features</a>
+        </div>
+        <div class="hero-stats">
+          <div><b class="text-gradient" data-count="100" data-suffix="%">100%</b><span>Online process</span></div>
+          <div><b class="text-gradient" data-count="24" data-suffix="/7">24/7</b><span>Pass access</span></div>
+          <div><b class="text-gradient" data-count="0">0</b><span>Paper forms</span></div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="stage" aria-hidden="true">
+          <div class="stage-inner">
+            {# Smartphone with a digital pass #}
+            <div class="phone">
+              <div class="phone-screen">
+                <div class="ps-title">My Bus Pass</div>
+                <div class="mini-pass">
+                  <div class="mp-row"><div class="mp-av">AK</div><span class="badge rounded-pill bg-white text-success fw-bold" style="font-size:.6rem">● ACTIVE</span></div>
+                  <div class="mt-2"><small>Student</small><div class="mp-val">Ananya Kulkarni</div></div>
+                  <div class="mp-row mt-2"><div><small>Route</small><div class="mp-val">R-101</div></div><div class="text-end"><small>Valid till</small><div class="mp-val">31 Mar</div></div></div>
+                </div>
+                <div class="mini-qr">
+                  {% for c in '111010111101101101111010111001101100110010011010111010111001101101110010111011011' %}<i class="{{ '' if c == '1' else 'o' }}"></i>{% endfor %}
+                </div>
+                <div class="phone-list">
+                  <div><i>✓</i>Documents verified</div>
+                  <div><i>🚌</i>Central Bus Stand → AITM</div>
+                </div>
+              </div>
+            </div>
+
+            {# Bus illustration #}
+            <svg class="bus-3d" viewBox="0 0 320 170" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="busBody" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#9333ea"/></linearGradient>
+                <linearGradient id="busGlass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#a5b4fc"/></linearGradient>
+              </defs>
+              <rect x="10" y="20" width="290" height="110" rx="26" fill="url(#busBody)"/>
+              <rect x="10" y="20" width="290" height="24" rx="12" fill="#fff" opacity=".18"/>
+              <g fill="url(#busGlass)">
+                <rect x="32" y="48" width="48" height="38" rx="8"/><rect x="88" y="48" width="48" height="38" rx="8"/>
+                <rect x="144" y="48" width="48" height="38" rx="8"/><rect x="200" y="48" width="40" height="38" rx="8"/>
+                <rect x="250" y="48" width="38" height="56" rx="10"/>
+              </g>
+              <rect x="20" y="106" width="220" height="4" rx="2" fill="#fff" opacity=".35"/>
+              <text x="110" y="101" fill="#fff" font-family="Plus Jakarta Sans, Arial" font-weight="800" font-size="11">STUDENT EXPRESS · R-101</text>
+              <circle cx="292" cy="116" r="6" fill="#fde68a"/>
+              <g class="wheel"><circle cx="78" cy="134" r="22" fill="#1e1b4b"/><circle cx="78" cy="134" r="9" fill="#c7d2fe"/><rect x="76" y="114" width="4" height="40" fill="#312e81"/></g>
+              <g class="wheel"><circle cx="236" cy="134" r="22" fill="#1e1b4b"/><circle cx="236" cy="134" r="9" fill="#c7d2fe"/><rect x="234" y="114" width="4" height="40" fill="#312e81"/></g>
+            </svg>
+
+            {# Floating info cards #}
+            <div class="float-card fc-1 glass"><div class="fc-ic ic-green"><i class="bi bi-patch-check-fill"></i></div><div><b>Pass Approved</b><span>DBP-2612-A1F9 · just now</span></div></div>
+            <div class="float-card fc-2 glass"><div class="fc-ic ic-violet"><i class="bi bi-person-badge-fill"></i></div><div><b>Student Details</b><span>BCA · 2nd Year · Verified</span></div></div>
+            <div class="float-card fc-3 glass"><div class="fc-ic ic-blue"><i class="bi bi-signpost-2-fill"></i></div><div><b>Route Information</b><span>R-101 · 14 km · ₹450/month</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+{# ======================= ABOUT ======================= #}
+<section class="section" id="about">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6 reveal">
+        <span class="section-tag"><i class="bi bi-info-circle-fill"></i>About the system</span>
+        <h2 class="section-title">Bus passes, rebuilt for the way students live today</h2>
+        <p class="text-muted fs-6 mt-3">The traditional process means queuing at the bus pass office, filling paper forms, submitting photocopies and coming back days later to check the status. The Digital Bus Pass System moves the entire journey online.</p>
+        <p class="text-muted">Students register, choose a route and validity, upload documents and track their application from their phone. Administrators verify everything from a single dashboard and approved students instantly receive a secure digital pass with a scannable QR code.</p>
+        <div class="d-flex gap-4 mt-4">
+          <div><div class="stat-big text-gradient">3 min</div><small class="text-muted fw-semibold">to apply online</small></div>
+          <div><div class="stat-big text-gradient">1 click</div><small class="text-muted fw-semibold">to approve and issue</small></div>
+        </div>
+      </div>
+      <div class="col-lg-6 reveal">
+        <div class="about-visual" data-tilt="5">
+          <h5 class="text-white mb-3 position-relative">Manual vs Digital</h5>
+          <div class="compare-row"><i class="bi bi-x-circle-fill text-warning"></i><div><b>Before:</b> Visit the office, stand in line, fill forms by hand.</div></div>
+          <div class="compare-row"><i class="bi bi-check-circle-fill text-info"></i><div><b>Now:</b> Apply from anywhere in minutes.</div></div>
+          <div class="compare-row"><i class="bi bi-x-circle-fill text-warning"></i><div><b>Before:</b> Physical photocopies of ID and Aadhaar.</div></div>
+          <div class="compare-row"><i class="bi bi-check-circle-fill text-info"></i><div><b>Now:</b> Secure document upload, stored with your application.</div></div>
+          <div class="compare-row"><i class="bi bi-x-circle-fill text-warning"></i><div><b>Before:</b> Return to the office to check your status.</div></div>
+          <div class="compare-row"><i class="bi bi-check-circle-fill text-info"></i><div><b>Now:</b> Live status tracking and instant notifications.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ======================= FEATURES ======================= #}
+<section class="section pt-0" id="features">
+  <div class="container">
+    <div class="text-center mb-5 reveal">
+      <span class="section-tag"><i class="bi bi-stars"></i>Key features</span>
+      <h2 class="section-title">Everything you need, nothing you don't</h2>
+      <p class="section-sub">A complete pass lifecycle — from registration to a verified digital pass — in one clean, secure platform.</p>
+    </div>
+    <div class="row g-4">
+      {% set features = [
+        ('person-plus-fill','ic-blue','Easy Registration','Create your account in seconds with email and mobile. Passwords are securely hashed.'),
+        ('signpost-split-fill','ic-violet','Route & Validity','Browse available routes with fares and choose monthly, quarterly or yearly validity.'),
+        ('cloud-arrow-up-fill','ic-indigo','Document Upload','Upload your college ID, Aadhaar and photo — with instant file checks and previews.'),
+        ('shield-check','ic-teal','Admin Verification','Administrators review details and documents, then approve or reject with remarks.'),
+        ('qr-code','ic-pink','QR Digital Pass','Approved passes are generated instantly with a unique QR code for on-board verification.'),
+        ('file-earmark-pdf-fill','ic-amber','PDF Download','Download a print-ready PDF of your pass or show it straight from your phone.'),
+        ('bell-fill','ic-sky','Live Notifications','Get notified the moment your application is approved, rejected or your pass is updated.'),
+        ('graph-up-arrow','ic-green','Smart Dashboards','Clear dashboards for students and admins, with statistics, charts and search.'),
+      ] %}
+      {% for icon, cls, title, text in features %}
+      <div class="col-sm-6 col-lg-3 reveal" style="transition-delay: {{ loop.index0 * 60 }}ms">
+        <div class="card-x feature hover-lift" data-tilt="6">
+          <div class="f-ic {{ cls }}"><i class="bi bi-{{ icon }}"></i></div>
+          <h5>{{ title }}</h5><p>{{ text }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ======================= HOW IT WORKS ======================= #}
+<section class="section" id="how" style="background: linear-gradient(180deg, transparent, rgba(238,242,255,.7), transparent)">
+  <div class="container">
+    <div class="text-center mb-5 reveal">
+      <span class="section-tag"><i class="bi bi-diagram-3-fill"></i>How it works</span>
+      <h2 class="section-title">From sign-up to boarding in five steps</h2>
+      <p class="section-sub">Simple enough for anyone — just follow the steps and your pass arrives on your phone.</p>
+    </div>
+    <div class="steps">
+      {% set steps = [('person-plus','Register','Create your student account with email and mobile number.'),
+                      ('pencil-square','Apply','Fill in your details, choose a route and validity, upload documents.'),
+                      ('search','Verification','The admin checks your details and documents carefully.'),
+                      ('patch-check','Approval','Get notified instantly once your application is approved.'),
+                      ('qr-code-scan','Digital Pass','View, download or show your QR-enabled pass anytime.')] %}
+      {% for icon, title, text in steps %}
+      <div class="step reveal" style="transition-delay: {{ loop.index0 * 90 }}ms">
+        <div class="s-num"><i class="bi bi-{{ icon }}"></i><b>{{ loop.index }}</b></div>
+        <h6>{{ title }}</h6><p>{{ text }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ======================= BENEFITS ======================= #}
+<section class="section" id="benefits">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5 reveal">
+        <span class="section-tag"><i class="bi bi-heart-fill"></i>Benefits</span>
+        <h2 class="section-title">Better for students. Easier for administrators.</h2>
+        <p class="text-muted mt-3">Going digital removes the friction from every step and keeps every record organised and secure.</p>
+        {% if routes %}
+        <div class="mt-4">
+          <div class="small-caps mb-2">Popular routes</div>
+          <div class="d-grid gap-2">
+            {% for r in routes[:3] %}
+            <div class="card-x route-chip"><span class="rn">{{ r.route_number }}</span>
+              <div class="flex-fill small fw-semibold">{{ r.start_point }} <i class="bi bi-arrow-right text-primary"></i> {{ r.destination }}</div>
+              <span class="small text-muted fw-bold">{{ (r.fares().values()|list|first)|money }}+</span></div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="col-lg-7">
+        <div class="row g-3">
+          {% set benefits = [('clock-history','Save time','No queues or repeated office visits — apply in minutes.'),
+                             ('tree','Paperless','No forms or photocopies. Good for students and the planet.'),
+                             ('eye','Full transparency','Track every stage and read admin remarks if something needs fixing.'),
+                             ('lock','Secure records','Hashed passwords, private document storage and role-based access.'),
+                             ('phone','Always with you','Your pass lives on your phone, with PDF backup.'),
+                             ('qr-code-scan','Instant verification','Conductors scan the QR to confirm the pass is genuine and active.')] %}
+          {% for icon, title, text in benefits %}
+          <div class="col-md-6 reveal" style="transition-delay: {{ loop.index0 * 60 }}ms">
+            <div class="card-x benefit hover-lift"><div class="b-ic"><i class="bi bi-{{ icon }}"></i></div><div><h6>{{ title }}</h6><p>{{ text }}</p></div></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-band mt-5 reveal">
+      <div class="row align-items-center g-4 position-relative" style="z-index:1">
+        <div class="col-lg-8"><h2 class="mb-2">Ready to ride smarter?</h2><p class="mb-0 opacity-75 fs-6">Create your free account and apply for your bus pass today.</p></div>
+        <div class="col-lg-4 text-lg-end"><a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg fw-bold text-primary">Create Account <i class="bi bi-arrow-right"></i></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ======================= CONTACT ======================= #}
+<section class="section pt-0" id="contact">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-5 reveal">
+        <span class="section-tag"><i class="bi bi-chat-dots-fill"></i>Contact</span>
+        <h2 class="section-title">We're here to help</h2>
+        <p class="text-muted mt-3 mb-4">Questions about your application or pass? Send us a message and the transport office will get back to you.</p>
+        <div class="contact-info">
+          <div><i class="bi bi-geo-alt-fill"></i><div><b class="d-block">Transport Office</b><span class="text-muted small">Student Services Block, Belagavi</span></div></div>
+          <div><i class="bi bi-envelope-fill"></i><div><b class="d-block">Email</b><span class="text-muted small">support@buspass.local</span></div></div>
+          <div><i class="bi bi-clock-fill"></i><div><b class="d-block">Office hours</b><span class="text-muted small">Mon – Sat, 9:30 AM – 5:00 PM</span></div></div>
+        </div>
+        <div class="card-x mt-3">
+          <b class="d-block mb-2"><i class="bi bi-qr-code-scan me-1 text-primary"></i>Verify a bus pass</b>
+          <form action="{{ url_for('public.verify_lookup') }}" method="get" class="d-flex gap-2">
+            <input name="code" class="form-control" placeholder="Enter Pass ID e.g. DBP-2612-A1B2C3" required aria-label="Pass ID">
+            <button class="btn btn-grad">Verify</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-7 reveal">
+        <form method="post" action="{{ url_for('public.contact') }}" class="card-x p-4 needs-validation" novalidate>
+          {{ csrf() }}
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="c-name">Your name</label><input id="c-name" name="name" class="form-control" required maxlength="120" placeholder="Full name"><div class="invalid-feedback">Please enter your name.</div></div>
+            <div class="col-md-6"><label class="form-label" for="c-email">Email</label><input id="c-email" type="email" name="email" class="form-control" required placeholder="you@example.com"><div class="invalid-feedback">Please enter a valid email.</div></div>
+            <div class="col-12"><label class="form-label" for="c-subj">Subject</label><input id="c-subj" name="subject" class="form-control" maxlength="200" placeholder="What is this about?"></div>
+            <div class="col-12"><label class="form-label" for="c-msg">Message</label><textarea id="c-msg" name="message" rows="5" class="form-control" required maxlength="3000" placeholder="Write your message…"></textarea><div class="invalid-feedback">Please write a message.</div></div>
+            <div class="col-12"><button class="btn btn-grad btn-lg w-100" data-loading-text="Sending…"><i class="bi bi-send-fill me-2"></i>Send Message</button></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ======================= FOOTER ======================= #}
+<footer class="footer">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <a class="brand mb-3" href="#home"><span class="brand-mark"><i class="bi bi-bus-front-fill"></i></span>Digital Bus Pass</a>
+        <p class="small mt-3" style="color:#a5b4fc">A paperless, secure platform for applying, approving and verifying student bus passes.</p>
+      </div>
+      <div class="col-6 col-lg-2"><h6>Explore</h6><a href="#about">About</a><a href="#features">Features</a><a href="#how">How It Works</a><a href="#contact">Contact</a></div>
+      <div class="col-6 col-lg-2"><h6>Students</h6><a href="{{ url_for('auth.register') }}">Register</a><a href="{{ url_for('auth.student_login') }}">Student Login</a><a href="{{ url_for('student.apply') }}">Apply for Pass</a><a href="{{ url_for('student.passes') }}">My Passes</a></div>
+      <div class="col-6 col-lg-2"><h6>Administration</h6><a href="{{ url_for('auth.admin_login') }}">Admin Login</a><a href="{{ url_for('public.verify_lookup') }}">Verify a Pass</a></div>
+      <div class="col-6 col-lg-2"><h6>Project</h6><a href="#about">BCA Project</a><a href="#about">AITM, Belagavi</a></div>
+    </div>
+    <hr>
+    <div class="d-flex flex-wrap justify-content-between gap-2 small" style="color:#818cf8">
+      <span>© {{ now.year }} Digital Bus Pass System. All rights reserved.</span>
+      <span>Built with Flask · Bootstrap · Three.js</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+{% endblock %}

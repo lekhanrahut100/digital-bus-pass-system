@@ -1,0 +1,90 @@
+{% macro status(value) -%}
+  <span class="badge-status st-{{ value|lower|replace(' ', '-') }}">{{ value }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro field(name, label, value='', errors={}, type='text', icon=None, required=False, placeholder='', help=None, attrs='') -%}
+  <div>
+    <label class="form-label" for="f-{{ name }}">{{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+    <div class="{{ 'input-icon' if icon }}">
+      {% if icon %}<i class="bi bi-{{ icon }}"></i>{% endif %}
+      <input type="{{ type }}" id="f-{{ name }}" name="{{ name }}" value="{{ value if value is not none }}"
+             class="form-control {{ 'is-invalid' if errors.get(name) }}" placeholder="{{ placeholder }}"
+             {{ 'required' if required }} {{ attrs|safe }}>
+      <div class="invalid-feedback">{{ errors.get(name) or 'Please fill in this field.' }}</div>
+    </div>
+    {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro empty(icon, title, text, action_url=None, action_label=None) -%}
+  <div class="empty">
+    <div class="e-ic"><i class="bi bi-{{ icon }}"></i></div>
+    <h5>{{ title }}</h5>
+    <p>{{ text }}</p>
+    {% if action_url %}<a href="{{ action_url }}" class="btn btn-grad">{{ action_label }}</a>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro pager(page, endpoint) -%}
+  {% if page.pages > 1 %}
+  {% set args = request.args.to_dict() %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <small class="text-muted">Showing {{ (page.page - 1) * page.per_page + 1 }}–{{ [page.page * page.per_page, page.total]|min }} of {{ page.total }}</small>
+    <nav aria-label="Pagination"><ul class="pagination pagination-sm mb-0">
+      <li class="page-item {{ 'disabled' if not page.has_prev }}">
+        {% set _ = args.update({'page': page.prev_num or 1}) %}
+        <a class="page-link" href="{{ url_for(endpoint, **args) }}" aria-label="Previous"><i class="bi bi-chevron-left"></i></a></li>
+      {% for p in page.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+        {% if p %}{% set _ = args.update({'page': p}) %}
+          <li class="page-item {{ 'active' if p == page.page }}"><a class="page-link" href="{{ url_for(endpoint, **args) }}">{{ p }}</a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if not page.has_next }}">
+        {% set _ = args.update({'page': page.next_num or page.pages}) %}
+        <a class="page-link" href="{{ url_for(endpoint, **args) }}" aria-label="Next"><i class="bi bi-chevron-right"></i></a></li>
+    </ul></nav>
+  </div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro pass_card(p, qr, photo_doc=None) -%}
+  {% set a = p.application %}
+  {% set st = p.effective_status %}
+  <div class="bus-pass {{ 'invalid' if st != 'Active' }}" data-stamp="{{ st|upper }}" data-tilt="6">
+    <div class="bp-head">
+      <div style="position:relative;z-index:1">
+        <h4><i class="bi bi-bus-front-fill me-2"></i>DIGITAL BUS PASS</h4>
+        <small>Student Transport Concession Card</small>
+      </div>
+      <span class="bp-status" style="color: {{ '#047857' if st == 'Active' else '#b91c1c' }}">● {{ st|upper }}</span>
+    </div>
+    <div class="bp-body">
+      {% set photo = photo_doc or a.document('photo') %}
+      {% if photo %}<img class="bp-photo" src="{{ url_for('serve_document', doc_id=photo.id) }}" alt="Photo of {{ a.applicant_name }}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'bp-photo',textContent:'{{ p.student.initials }}'}))">
+      {% else %}<div class="bp-photo">{{ p.student.initials }}</div>{% endif %}
+      <div class="bp-fields">
+        <div class="wide"><small>Student Name</small><b class="fs-5">{{ a.applicant_name }}</b></div>
+        <div><small>Student ID</small><b>{{ a.college_student_id }}</b></div>
+        <div><small>Pass ID</small><b>{{ p.pass_code }}</b></div>
+        <div class="wide"><small>College</small><b>{{ a.college_name }}</b></div>
+        <div><small>From</small><b>{{ a.start_location }}</b></div>
+        <div><small>To</small><b>{{ a.destination }}</b></div>
+        <div><small>Route No.</small><b>{{ p.route.route_number }}</b></div>
+        <div><small>Type</small><b>{{ a.pass_type }} · {{ a.validity }}</b></div>
+      </div>
+    </div>
+    <div class="bp-foot">
+      <div class="bp-dates">
+        <div><small>Issued</small><b>{{ p.issue_date|dt }}</b></div>
+        <div><small>Expires</small><b>{{ p.expiry_date|dt }}</b></div>
+        <div><small>Status</small><b>{{ st }}</b></div>
+      </div>
+      <img class="bp-qr" src="{{ qr }}" alt="QR code to verify pass {{ p.pass_code }}">
+    </div>
+    <div class="shine"></div>
+  </div>
+{%- endmacro %}

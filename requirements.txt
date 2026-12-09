@@ -1,6 +1,8 @@
 Flask>=3.0,<4
 Flask-SQLAlchemy>=3.1,<4
-SQLAlchemy>=2.0
+# 2.0.x: its compiled speed-ups are optional (falls back to pure Python if Windows blocks them).
+# 2.1 has no fallback and can fail to start with an ImportError in sqlalchemy/util/_collections_cy.
+SQLAlchemy>=2.0.30,<2.1
 Werkzeug>=3.0
 qrcode[pil]>=7.4
 Pillow>=10.0

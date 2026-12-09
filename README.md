@@ -211,3 +211,13 @@ A route that has applications cannot be deleted; mark it unavailable instead.
   CDNs, so the browser needs an internet connection for full styling. The app itself runs offline.
 - For QR codes scanned from a phone to open the verification page, run the server on your LAN address
   (`flask --app app run --host 0.0.0.0`) and open the site through that IP, so the QR codes contain a reachable URL.
+
+## 8. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `python` is not recognized | Re-run the Python installer, choose **Modify**, and tick "Add Python to environment variables" (or use `py` instead of `python`). |
+| "running scripts is disabled" | Don't run `venv\Scripts\activate`; use `.\venv\Scripts\python app.py` directly. |
+| Error ending in `from ._collections_cy import IdentitySet` | SQLAlchemy 2.1 got installed (from an older `requirements.txt`). Run `.\venv\Scripts\python -m pip install "SQLAlchemy>=2.0.30,<2.1"` and start again. |
+| `ImportError: DLL load failed ... Application Control policy has blocked this file` | Windows **Smart App Control** is blocking Python libraries. Turn it off in **Windows Security → App & browser control → Smart App Control**, or use a computer where it is off. |
+| Port 5000 already in use | `.\venv\Scripts\flask --app app run --port 5001` and open http://127.0.0.1:5001 |
